@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Board" />
-  <link rel="manifest" href="manifest.webmanifest?v=39" />
+  <link rel="manifest" href="manifest.webmanifest?v=40" />
   <link rel="icon" type="image/svg+xml" href="icons/dashboard.svg" />
   <link rel="alternate icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -18,7 +18,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=39" />
+  <link rel="stylesheet" href="css/style.css?v=40" />
+  <link rel="stylesheet" href="css/lage.css?v=40" />
   <script>
     try {
       const savedTheme = localStorage.getItem('dashboard_theme') || 'dark';
@@ -47,7 +48,7 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <span class="brand-title">Board</span>
-            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">Version 2.3.1</span>
+            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">Version 2.4.0</span>
           </div>
           <span class="brand-subtitle">vjbackhaus.de Ecosystem</span>
         </div>
@@ -192,6 +193,9 @@
         </div>
         <textarea id="quick-scratchpad" class="scratchpad-input" rows="1" placeholder="Kurznotiz hier eintragen"></textarea>
       </div>
+
+      <!-- 3. Lage-Kachel („Siri, Lage“) – wird von js/lage.js gefüllt -->
+      <section class="lage-card glass-panel" id="lage-card" aria-label="Lage des Tages" aria-live="polite"></section>
     </section>
 
     <!-- Bento App Grid -->
@@ -203,7 +207,7 @@
 
     <!-- App Footer with Version & Build Info -->
     <footer class="dashboard-footer">
-      <span>Board · <strong id="footer-version">Version 2.3.1</strong></span>
+      <span>Board · <strong id="footer-version">Version 2.4.0</strong></span>
       <span>·</span>
       <span id="footer-date">Stand 21.11.2026</span>
       <span>·</span>
@@ -300,6 +304,35 @@
         <div class="groq-modal-actions-right">
           <button type="button" class="groq-btn-secondary" id="groq-cancel-btn">Abbrechen</button>
           <button type="button" class="groq-btn-primary" id="groq-save-btn">Testen &amp; Speichern</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lage-Kachel: Adresse einrichten (bleibt nur lokal auf diesem Gerät) -->
+  <div class="groq-modal-backdrop" id="lage-modal-backdrop" hidden>
+    <div class="groq-modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="lage-modal-title">
+      <div class="groq-modal-header">
+        <h3 id="lage-modal-title">🚦 Lage einrichten</h3>
+        <button type="button" class="groq-modal-close" id="lage-modal-close" aria-label="Schließen">✕</button>
+      </div>
+      <p class="groq-modal-desc">
+        Die Kachel holt die Lage vom <strong>Gesundheitscockpit-Empfänger</strong> – dieselbe Adresse wie im Kurzbefehl „Lage“.
+      </p>
+      <ol class="groq-modal-steps">
+        <li>Am iPhone oder Mac den Kurzbefehl <strong>„Lage“</strong> öffnen und die Adresse aus der Aktion <strong>„URL“</strong> kopieren.</li>
+        <li>Hier einfügen. Ob am Ende <code>&amp;lage=text</code> steht, ist egal.</li>
+      </ol>
+      <div class="groq-input-wrap">
+        <input type="password" id="lage-url-input" class="groq-key-input" placeholder="https://script.google.com/macros/s/…/exec?key=…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <button type="button" class="groq-eye-btn" id="lage-toggle-visibility" title="Anzeigen / Verbergen" aria-label="Adresse anzeigen">👁</button>
+      </div>
+      <div class="groq-modal-status" id="lage-modal-status"></div>
+      <div class="groq-modal-actions">
+        <button type="button" class="groq-btn-danger" id="lage-delete-btn" hidden>Löschen</button>
+        <div class="groq-modal-actions-right">
+          <button type="button" class="groq-btn-secondary" id="lage-cancel-btn">Abbrechen</button>
+          <button type="button" class="groq-btn-primary" id="lage-save-btn">Testen &amp; Speichern</button>
         </div>
       </div>
     </div>
@@ -419,6 +452,7 @@
   <!-- Toast Notification -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/app.js?v=39"></script>
+  <script src="js/app.js?v=40"></script>
+  <script src="js/lage.js?v=40"></script>
 </body>
 </html>

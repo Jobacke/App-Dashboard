@@ -1,0 +1,307 @@
+/* ==========================================================================
+   Lage-Kachel – „Siri, Lage“ im Board
+   --------------------------------------------------------------------------
+   Holt die Lage als JSON vom Gesundheitscockpit-Empfänger (Apps Script, Lage.gs)
+   und zeigt Fahrtag-Ampel, Dienst, Training, Erholung, Wetter und Service.
+
+   Die Empfänger-URL enthält den geheimen Schlüssel. Sie steht deshalb NICHT im Code,
+   sondern wird einmal über „Lage einrichten“ eingegeben und nur lokal im Browser gespeichert.
+   ========================================================================== */
+
+const LAGE_URL_KEY = 'board_lage_url';
+const LAGE_CACHE_KEY = 'board_lage_cache';
+const LAGE_REFRESH_MS = 30 * 60 * 1000;   // alle 30 Minuten neu holen
+const LAGE_STALE_MS = 15 * 60 * 1000;     // beim Zurückkehren ins Board neu holen, wenn älter als 15 Minuten
+
+const lageState = { daten: null, geholt: 0, laedt: false, fehler: '' };
+
+document.addEventListener('DOMContentLoaded', initLage);
+
+function initLage() {
+  const card = document.getElementById('lage-card');
+  if (!card) return;
+  try {
+    const cache = JSON.parse(localStorage.getItem(LAGE_CACHE_KEY) || 'null');
+    if (cache && cache.daten) { lageState.daten = cache.daten; lageState.geholt = cache.geholt || 0; }
+  } catch {}
+  renderLage();
+  initLageModal();
+  if (lageGetUrl()) lageLaden();
+  setInterval(() => { if (lageGetUrl()) lageLaden(); }, LAGE_REFRESH_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && lageGetUrl() && Date.now() - lageState.geholt > LAGE_STALE_MS) lageLaden();
+  });
+}
+
+/* ---------- URL ---------- */
+
+function lageGetUrl() {
+  try { return (localStorage.getItem(LAGE_URL_KEY) || '').trim(); } catch { return ''; }
+}
+
+// Aus jeder eingefügten Variante (…&lage=text, …&lage=json, ohne lage) die JSON-Adresse machen
+function lageJsonUrl(raw) {
+  const u = new URL(String(raw).trim());
+  u.searchParams.set('lage', 'json');
+  u.searchParams.delete('datum');
+  return u.toString();
+}
+
+function lageUrlGueltig(raw) {
+  try {
+    const u = new URL(String(raw).trim());
+    return u.protocol === 'https:' && u.hostname === 'script.google.com' && /\/macros\/s\/[^/]+\/exec$/.test(u.pathname) && !!u.searchParams.get('key');
+  } catch { return false; }
+}
+
+/* ---------- Laden ---------- */
+
+async function lageHolen(url) {
+  const resp = await fetch(lageJsonUrl(url), { cache: 'no-store', redirect: 'follow' });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const text = await resp.text();
+  if (/^Kein Zugriff/.test(text)) throw new Error('Schlüssel falsch (Kein Zugriff)');
+  let daten;
+  try { daten = JSON.parse(text); } catch { throw new Error(text.slice(0, 140) || 'keine gültige Antwort'); }
+  if (!daten || !daten.fahrtag || !daten.datum) throw new Error('Antwort ist keine Lage – ist Lage.gs bereitgestellt?');
+  return daten;
+}
+
+async function lageLaden() {
+  const url = lageGetUrl();
+  if (!url || lageState.laedt) return;
+  lageState.laedt = true;
+  lageState.fehler = '';
+  renderLage();
+  try {
+    lageState.daten = await lageHolen(url);
+    lageState.geholt = Date.now();
+    try { localStorage.setItem(LAGE_CACHE_KEY, JSON.stringify({ daten: lageState.daten, geholt: lageState.geholt })); } catch {}
+  } catch (err) {
+    lageState.fehler = err && err.message ? err.message : 'Verbindung fehlgeschlagen';
+  } finally {
+    lageState.laedt = false;
+    renderLage();
+  }
+}
+
+/* ---------- Darstellung ---------- */
+
+const LAGE_WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const LAGE_URTEIL = { gruen: 'Fahrtag', gelb: 'Mit Vorsicht', rot: 'Heute nicht' };
+const LAGE_ERHOLUNG = { gruen: 'Gut erholt', gelb: 'Eingeschränkt erholt', rot: 'Schlecht erholt' };
+const LAGE_RANG = { rot: 0, gelb: 1, gruen: 2 };
+
+function lageEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function lageUhr(t) { return t ? String(t).replace(/^0(\d)/, '$1') : ''; }
+function lageHm(h) { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; }
+function lageKm(n) { return Math.round(n).toLocaleString('de-DE'); }
+function lageWochentag(k) { const p = String(k).split('-').map(Number); return LAGE_WT[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()]; }
+
+function lageAmpelSvg(stufe) {
+  const farbe = { rot: '#ff2a5c', gelb: '#f5b82e', gruen: '#10b981' };
+  const y = { rot: 26, gelb: 70, gruen: 114 };
+  const aktiv = farbe[stufe] ? stufe : null;
+  return `<svg class="lage-ampel" viewBox="0 0 60 140" role="img" aria-label="Fahrtag-Ampel ${lageEsc(aktiv ? LAGE_URTEIL[aktiv] : 'unbekannt')}">
+    <defs><linearGradient id="lageGehaeuse" x1="0" x2="1"><stop offset="0" stop-color="#2a3142"/><stop offset="1" stop-color="#141925"/></linearGradient>
+    <filter id="lageGlow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+    <rect x="3" y="3" width="54" height="134" rx="16" fill="url(#lageGehaeuse)" stroke="rgba(255,255,255,.12)"/>
+    ${['rot', 'gelb', 'gruen'].map((s) => `<circle cx="30" cy="${y[s]}" r="17" fill="${farbe[s]}" opacity=".14"/>`).join('')}
+    ${aktiv ? `<circle cx="30" cy="${y[aktiv]}" r="17" fill="${farbe[aktiv]}" filter="url(#lageGlow)" opacity=".85"/>
+    <circle cx="30" cy="${y[aktiv]}" r="15.5" fill="${farbe[aktiv]}"/>
+    <ellipse cx="24.5" cy="${y[aktiv] - 6}" rx="5.5" ry="3" fill="#fff" opacity=".35"/>` : ''}
+  </svg>`;
+}
+
+function renderLage() {
+  const card = document.getElementById('lage-card');
+  if (!card) return;
+  const url = lageGetUrl();
+  const L = lageState.daten;
+
+  if (!url) {
+    card.className = 'lage-card glass-panel lage-leer';
+    card.innerHTML = `
+      <div class="lage-leer-inner">
+        ${lageAmpelSvg(null)}
+        <div>
+          <strong class="lage-titel">Lage</strong>
+          <p class="lage-leer-text">Dienst, Training, Erholung, Wetter, Fahrtag-Ampel und Service auf einen Blick – wie bei „Siri, Lage“.</p>
+        </div>
+        <button type="button" class="lage-btn lage-btn-primary" data-lage="einrichten">Lage einrichten</button>
+      </div>`;
+    lageButtons(card);
+    return;
+  }
+
+  const kopfInfo = L ? `${lageWochentag(L.datum)} ${Number(L.datum.slice(8, 10))}.${Number(L.datum.slice(5, 7))}.${L.erstellt ? ` · Stand ${lageEsc(L.erstellt)} Uhr` : ''}` : '';
+  const status = lageState.laedt ? '<span class="lage-status">lädt…</span>' :
+    lageState.fehler ? `<span class="lage-status lage-status-err" title="${lageEsc(lageState.fehler)}">⚠ ${lageEsc(lageState.fehler)}</span>` : '';
+  const kopf = `
+    <div class="lage-kopf">
+      <div class="lage-kopf-titel"><strong class="lage-titel">Lage</strong><span class="lage-kopf-info">${kopfInfo}</span>${status}</div>
+      <div class="lage-kopf-aktionen">
+        ${L ? '<button type="button" class="lage-icon-btn" data-lage="vorlesen" title="Lage vorlesen" aria-label="Lage vorlesen">▶</button>' : ''}
+        <button type="button" class="lage-icon-btn" data-lage="neu" title="Neu laden" aria-label="Lage neu laden"${lageState.laedt ? ' disabled' : ''}>⟳</button>
+        <button type="button" class="lage-icon-btn" data-lage="einrichten" title="Lage-Adresse ändern" aria-label="Lage einrichten">⚙</button>
+      </div>
+    </div>`;
+
+  if (!L) {
+    card.className = 'lage-card glass-panel';
+    card.innerHTML = kopf + `<p class="lage-leer-text">${lageState.laedt ? 'Lage wird geladen…' : 'Noch keine Lage geladen.'}</p>`;
+    lageButtons(card);
+    return;
+  }
+
+  const f = L.fahrtag || {}, di = L.dienst || {}, p = L.plan || {}, e = L.erholung || {}, w = L.wetter, sv = L.service || {};
+  const gruende = (f.gruende || []).filter((g) => g.stufe !== 'info' && (f.stufe === 'gruen' || g.stufe !== 'gruen'))
+    .sort((a, b) => LAGE_RANG[a.stufe] - LAGE_RANG[b.stufe]).slice(0, 3);
+  const fenster = f.fenster && f.stufe !== 'rot' ? `${lageUhr(f.fenster.von)}–${lageUhr(f.fenster.bis)} Uhr` : (f.stufe === 'rot' ? 'Versys bleibt in der Garage' : '');
+
+  // Dienst
+  let dienst = '';
+  if (di.nachNacht) dienst += `<span>Nachtdienst bis ${lageEsc(lageUhr(di.nachNacht.ende))} hinter dir</span>`;
+  (di.heute || []).forEach((x) => { dienst += `<span>${lageEsc(x.titel)} · ${lageEsc(lageUhr(x.start))}–${lageEsc(lageUhr(x.ende))}</span>${x.ort ? `<small>${lageEsc(x.ort)}</small>` : ''}`; });
+  if (!(di.heute || []).length) {
+    dienst += di.nachNacht ? '' : '<span>Heute frei</span>';
+    if (di.naechster) dienst += `<small>Nächster: ${lageEsc(di.naechster.titel)} · ${lageWochentag(di.naechster.datum)} ${lageEsc(lageUhr(di.naechster.start))}</small>`;
+  }
+
+  // Training
+  const erledigt = p.erledigt || [];
+  const training = erledigt.length ? `<span><i class="lage-dot s-gruen"></i>Erledigt · ${erledigt.reduce((x, a) => x + (a.dauerMin || 0), 0)} min</span>${p.vorhanden && !p.ruhetag ? `<small>Plan: ${lageEsc(p.name)}</small>` : ''}` :
+    !p.vorhanden ? '<span>Nichts geplant</span>' : p.ruhetag ? '<span>Ruhetag</span>' :
+    `<span>${lageEsc(p.name)}${p.dauerMin ? ` · ${lageEsc(p.dauerMin)} min` : ''}${p.watt ? ` · ${lageEsc(p.watt)} W` : ''}</span>${p.ziel ? `<small>${lageEsc(p.ziel)}</small>` : ''}`;
+
+  // Erholung
+  const ew = e.werte || {};
+  const werte = [ew.schlafH != null ? 'Schlaf ' + lageHm(ew.schlafH) : '', ew.ruhepuls != null ? 'RHF ' + ew.ruhepuls : '', ew.hrv != null ? 'HRV ' + ew.hrv : '',
+    ew.tsb != null ? 'TSB ' + (ew.tsb > 0 ? '+' : '') + Math.round(ew.tsb) : ''].filter(Boolean).join(' · ');
+  const erholung = e.stufe ? `<span><i class="lage-dot s-${lageEsc(e.stufe)}"></i>${LAGE_ERHOLUNG[e.stufe] || ''}</span>${werte ? `<small>${lageEsc(werte)}</small>` : ''}` : '<span>Noch keine Daten</span>';
+
+  // Wetter
+  const t = w && w.tag;
+  const wetter = t && t.tempMin != null ? `<span>${lageEsc(t.text || '')} · ${lageEsc(t.tempMin)}${t.tempMin !== t.tempMax ? '–' + lageEsc(t.tempMax) : ''} °C</span>
+    <small>Regen ${lageEsc(t.regenProzent ?? 0)} % · Böen ${lageEsc(t.boeen ?? 0)} km/h${w.sonnenuntergang ? ` · Sonne bis ${lageEsc(lageUhr(w.sonnenuntergang))}` : ''}</small>` : '<span>nicht verfügbar</span>';
+
+  // Service
+  const svStufe = { ok: 'gruen', bald: 'gelb', faellig: 'rot' }[sv.stufe];
+  let service = '<span>nicht verfügbar</span>';
+  if (sv.stufe && sv.stufe !== 'unbekannt') {
+    const haupt = sv.restKm == null ? 'Service' : sv.restKm <= 0 ? `Service seit ${lageKm(-sv.restKm)} km überfällig` : `Service in ${lageKm(sv.restKm)} km`;
+    const neben = [sv.kmStand ? `Stand ${lageKm(sv.kmStand)} km` : '', sv.naechsterKm ? `fällig bei ${lageKm(sv.naechsterKm)} km` : '',
+      sv.restTage != null ? (sv.restTage < 0 ? `Termin seit ${-sv.restTage} Tagen fällig` : `Termin in ${sv.restTage} Tagen`) : ''].filter(Boolean).join(' · ');
+    service = `<span><i class="lage-dot s-${svStufe}"></i>${lageEsc(haupt)}</span>${neben ? `<small>${lageEsc(neben)}</small>` : ''}`;
+  }
+
+  card.className = `lage-card glass-panel lage-s-${lageEsc(f.stufe || 'gelb')}`;
+  card.innerHTML = kopf + `
+    <div class="lage-body">
+      <div class="lage-ampelbox">
+        ${lageAmpelSvg(f.stufe)}
+        <div class="lage-ampeltext">
+          <div class="lage-urteil s-${lageEsc(f.stufe)}">${LAGE_URTEIL[f.stufe] || 'Fahrtag'}</div>
+          ${fenster ? `<div class="lage-fenster">${lageEsc(fenster)}</div>` : ''}
+          <ul class="lage-gruende">${gruende.map((g) => `<li>${lageEsc(g.text)}</li>`).join('')}</ul>
+        </div>
+      </div>
+      <dl class="lage-zeilen">
+        <div class="lage-z"><dt>Dienst</dt><dd>${dienst}</dd></div>
+        <div class="lage-z"><dt>Training</dt><dd>${training}</dd></div>
+        <div class="lage-z"><dt>Erholung</dt><dd>${erholung}</dd></div>
+        <div class="lage-z"><dt>Wetter</dt><dd>${wetter}</dd></div>
+        <div class="lage-z"><dt>Versys</dt><dd>${service}</dd></div>
+      </dl>
+    </div>`;
+  lageButtons(card);
+}
+
+function lageButtons(card) {
+  card.querySelectorAll('[data-lage]').forEach((b) => {
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const a = b.dataset.lage;
+      if (a === 'einrichten') lageModalOeffnen();
+      else if (a === 'neu') lageLaden();
+      else if (a === 'vorlesen') lageVorlesen(b);
+    });
+  });
+}
+
+function lageVorlesen(btn) {
+  const text = lageState.daten && lageState.daten.sprechtext;
+  if (!text || !('speechSynthesis' in window)) { if (typeof showToast === 'function') showToast('Vorlesen ist hier nicht möglich'); return; }
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); btn.textContent = '▶'; return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'de-DE';
+  u.rate = 1.0;
+  const stimme = speechSynthesis.getVoices().find((v) => /^de(-|_)DE/i.test(v.lang));
+  if (stimme) u.voice = stimme;
+  u.onend = u.onerror = () => { btn.textContent = '▶'; };
+  btn.textContent = '■';
+  speechSynthesis.speak(u);
+}
+
+/* ---------- Einrichten (URL eingeben, testen, speichern) ---------- */
+
+function initLageModal() {
+  const bd = document.getElementById('lage-modal-backdrop');
+  if (!bd) return;
+  const input = document.getElementById('lage-url-input');
+  const status = document.getElementById('lage-modal-status');
+  const zu = () => { bd.hidden = true; if (typeof resetMobileViewportZoom === 'function') resetMobileViewportZoom(); };
+  document.getElementById('lage-modal-close')?.addEventListener('click', zu);
+  document.getElementById('lage-cancel-btn')?.addEventListener('click', zu);
+  bd.addEventListener('click', (e) => { if (e.target === bd) zu(); });
+  document.getElementById('lage-toggle-visibility')?.addEventListener('click', () => { input.type = input.type === 'password' ? 'text' : 'password'; });
+  document.getElementById('lage-delete-btn')?.addEventListener('click', () => {
+    try { localStorage.removeItem(LAGE_URL_KEY); localStorage.removeItem(LAGE_CACHE_KEY); } catch {}
+    lageState.daten = null; lageState.fehler = '';
+    zu(); renderLage();
+    if (typeof showToast === 'function') showToast('Lage-Adresse entfernt');
+  });
+  const speichern = document.getElementById('lage-save-btn');
+  speichern?.addEventListener('click', async () => {
+    const raw = (input.value || '').trim();
+    if (!lageUrlGueltig(raw)) {
+      status.textContent = 'Bitte die komplette Adresse einfügen: https://script.google.com/macros/s/…/exec?key=…';
+      status.className = 'groq-modal-status err';
+      return;
+    }
+    speichern.disabled = true; speichern.textContent = 'Prüfe…';
+    status.textContent = 'Frage die Lage ab…'; status.className = 'groq-modal-status';
+    try {
+      const daten = await lageHolen(raw);
+      const sauber = new URL(raw); sauber.searchParams.delete('lage'); sauber.searchParams.delete('datum');
+      localStorage.setItem(LAGE_URL_KEY, sauber.toString());
+      lageState.daten = daten; lageState.geholt = Date.now(); lageState.fehler = '';
+      try { localStorage.setItem(LAGE_CACHE_KEY, JSON.stringify({ daten, geholt: lageState.geholt })); } catch {}
+      status.textContent = '✅ Verbindung klappt – die Lage ist da.'; status.className = 'groq-modal-status ok';
+      renderLage();
+      setTimeout(() => { zu(); if (typeof showToast === 'function') showToast('Lage eingerichtet'); }, 500);
+    } catch (err) {
+      status.textContent = `❌ ${err && err.message ? err.message : 'Verbindung fehlgeschlagen'}`;
+      status.className = 'groq-modal-status err';
+    } finally {
+      speichern.disabled = false; speichern.textContent = 'Testen & Speichern';
+    }
+  });
+}
+
+function lageModalOeffnen() {
+  const bd = document.getElementById('lage-modal-backdrop');
+  if (!bd) return;
+  const input = document.getElementById('lage-url-input');
+  const status = document.getElementById('lage-modal-status');
+  const url = lageGetUrl();
+  input.value = url;
+  input.type = 'password';
+  document.getElementById('lage-delete-btn').hidden = !url;
+  status.textContent = url ? '✓ Adresse ist hinterlegt.' : '';
+  status.className = url ? 'groq-modal-status ok' : 'groq-modal-status';
+  bd.hidden = false;
+  setTimeout(() => input.focus(), 60);
+}

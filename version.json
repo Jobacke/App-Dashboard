@@ -1,5 +1,5 @@
 {
-  "version": "2.3.1",
-  "date": "2026-11-28",
-  "notes": "Nachrichten nur noch von eigenen Apps annehmen (Speicher & Weiterleitung abgesichert)"
+  "version": "2.4.0",
+  "date": "2026-11-29",
+  "notes": "Neue Lage-Kachel: Fahrtag-Ampel, Dienst, Training, Erholung, Wetter und Service auf einen Blick"
 }
