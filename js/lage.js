@@ -16,7 +16,11 @@ const LAGE_STIMME_KEY = 'board_lage_stimme';
 const LAGE_KURZBEFEHL = 'kurzbefehl';     // statt Browser-Stimme den Kurzbefehl „Lage“ starten (Stimme wie am iPhone)
 const LAGE_KURZBEFEHL_NAME = 'Lage';
 
-const lageState = { daten: null, geholt: 0, laedt: false, fehler: '' };
+const lageState = { daten: null, geholt: 0, laedt: false, fehler: '', offen: false };
+
+// Am iPhone (schmal) ist die Kachel eingeklappt: nur eine Zeile, Tippen klappt auf
+const LAGE_SCHMAL = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
+function lageSchmal() { return !!(LAGE_SCHMAL && LAGE_SCHMAL.matches); }
 
 document.addEventListener('DOMContentLoaded', initLage);
 
@@ -29,6 +33,7 @@ function initLage() {
   } catch {}
   renderLage();
   initLageModal();
+  LAGE_SCHMAL?.addEventListener?.('change', () => { lageState.offen = false; renderLage(); });
   if (lageGetUrl()) lageLaden();
   if ('speechSynthesis' in window) {
     speechSynthesis.getVoices();   // Safari lädt die Stimmen erst nach dem ersten Abruf
@@ -164,6 +169,25 @@ function renderLage() {
   }
 
   const f = L.fahrtag || {}, di = L.dienst || {}, p = L.plan || {}, e = L.erholung || {}, w = L.wetter, sv = L.service || {};
+  const schmal = lageSchmal();
+
+  if (schmal && !lageState.offen) {
+    const svWarn = sv.stufe === 'bald' || sv.stufe === 'faellig';
+    const zusatz = lageState.laedt ? 'lädt…' : lageState.fehler ? '⚠ ' + lageState.fehler
+      : `${lageWochentag(L.datum)} ${Number(L.datum.slice(8, 10))}.${Number(L.datum.slice(5, 7))}.${L.erstellt ? ` · ${L.erstellt} Uhr` : ''}`;
+    card.className = `lage-card glass-panel lage-eingeklappt lage-s-${lageEsc(f.stufe || 'gelb')}`;
+    card.innerHTML = `
+      <button type="button" class="lage-zu" data-lage="oeffnen" aria-expanded="false" aria-label="Lage öffnen">
+        <span class="lage-mini-ampel" aria-hidden="true"><i class="r${f.stufe === 'rot' ? ' an' : ''}"></i><i class="y${f.stufe === 'gelb' ? ' an' : ''}"></i><i class="g${f.stufe === 'gruen' ? ' an' : ''}"></i></span>
+        <span class="lage-zu-text">
+          <span class="lage-zu-zeile"><strong class="lage-titel">Lage</strong><span class="lage-zu-urteil s-${lageEsc(f.stufe)}">${LAGE_URTEIL[f.stufe] || ''}</span>${svWarn ? `<span class="lage-zu-service s-${sv.stufe === 'faellig' ? 'rot' : 'gelb'}">🔧 ${sv.restKm != null && sv.restKm > 0 ? lageKm(sv.restKm) + ' km' : 'Service'}</span>` : ''}</span>
+          <span class="lage-zu-info">${lageEsc(zusatz)}</span>
+        </span>
+        <span class="lage-zu-pfeil" aria-hidden="true">›</span>
+      </button>`;
+    lageButtons(card);
+    return;
+  }
   const gruende = (f.gruende || []).filter((g) => g.stufe !== 'info' && (f.stufe === 'gruen' || g.stufe !== 'gruen'))
     .sort((a, b) => LAGE_RANG[a.stufe] - LAGE_RANG[b.stufe]).slice(0, 3);
   const fenster = f.fenster && f.stufe !== 'rot' ? `${lageUhr(f.fenster.von)}–${lageUhr(f.fenster.bis)} Uhr` : (f.stufe === 'rot' ? 'Versys bleibt in der Garage' : '');
@@ -222,7 +246,8 @@ function renderLage() {
         <div class="lage-z"><dt>Wetter</dt><dd>${wetter}</dd></div>
         <div class="lage-z"><dt>Versys</dt><dd>${service}</dd></div>
       </dl>
-    </div>`;
+    </div>
+    ${schmal ? '<button type="button" class="lage-btn lage-schliessen" data-lage="schliessen" aria-expanded="true">Schließen</button>' : ''}`;
   lageButtons(card);
 }
 
@@ -234,6 +259,12 @@ function lageButtons(card) {
       if (a === 'einrichten') lageModalOeffnen();
       else if (a === 'neu') lageLaden();
       else if (a === 'vorlesen') lageVorlesen(b);
+      else if (a === 'oeffnen') { lageState.offen = true; renderLage(); }
+      else if (a === 'schliessen') {
+        lageState.offen = false;
+        renderLage();
+        document.getElementById('lage-card')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
     });
   });
 }

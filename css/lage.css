@@ -197,3 +197,58 @@ html[data-theme="light"] .s-gelb { color: #b7791f; }
 .lage-stimme-wrap { display: flex; gap: 8px; align-items: stretch; }
 .lage-stimme-select { flex: 1; min-width: 0; appearance: auto; cursor: pointer; }
 .lage-stimme-hinweis { margin: 6px 0 0; font-size: .74rem; line-height: 1.4; color: var(--text-muted); }
+
+/* Eingeklappt (iPhone): eine Zeile, Tippen öffnet */
+.lage-eingeklappt { padding: 0; gap: 0; }
+.lage-zu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+.lage-zu:active { opacity: .75; }
+.lage-zu:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: -2px; border-radius: var(--radius-xl); }
+.lage-mini-ampel {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #2a3142, #141925);
+  border: 1px solid rgba(255, 255, 255, .12);
+  flex: none;
+}
+.lage-mini-ampel i { width: 9px; height: 9px; border-radius: 50%; opacity: .18; }
+.lage-mini-ampel .r { background: var(--lage-rot); }
+.lage-mini-ampel .y { background: var(--lage-gelb); }
+.lage-mini-ampel .g { background: var(--lage-gruen); }
+.lage-mini-ampel i.an { opacity: 1; box-shadow: 0 0 8px currentColor; }
+.lage-mini-ampel .r.an { color: var(--lage-rot); }
+.lage-mini-ampel .y.an { color: var(--lage-gelb); }
+.lage-mini-ampel .g.an { color: var(--lage-gruen); }
+.lage-zu-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lage-zu-zeile { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.lage-zu-urteil { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
+.lage-zu-service { font-size: .78rem; font-weight: 600; }
+.lage-zu-info { font-size: .76rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lage-zu-pfeil { font-size: 1.6rem; line-height: 1; color: var(--text-muted); flex: none; transform: translateY(-1px); }
+
+/* Aufgeklappt (iPhone): Schließen-Knopf unten */
+.lage-schliessen {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
+  background: rgba(255, 255, 255, .06);
+  color: var(--text-primary);
+}
+html[data-theme="light"] .lage-schliessen { background: rgba(15, 23, 42, .05); }
