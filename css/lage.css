@@ -191,3 +191,9 @@ html[data-theme="light"] .s-gelb { color: #b7791f; }
 @media (max-width: 340px) {
   .lage-zeilen { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Einrichten-Fenster: Stimme */
+.lage-stimme-label { display: block; margin: 14px 0 6px; font-size: .8rem; font-weight: 600; color: var(--text-secondary); }
+.lage-stimme-wrap { display: flex; gap: 8px; align-items: stretch; }
+.lage-stimme-select { flex: 1; min-width: 0; appearance: auto; cursor: pointer; }
+.lage-stimme-hinweis { margin: 6px 0 0; font-size: .74rem; line-height: 1.4; color: var(--text-muted); }

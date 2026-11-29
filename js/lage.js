@@ -12,6 +12,9 @@ const LAGE_URL_KEY = 'board_lage_url';
 const LAGE_CACHE_KEY = 'board_lage_cache';
 const LAGE_REFRESH_MS = 30 * 60 * 1000;   // alle 30 Minuten neu holen
 const LAGE_STALE_MS = 15 * 60 * 1000;     // beim Zurückkehren ins Board neu holen, wenn älter als 15 Minuten
+const LAGE_STIMME_KEY = 'board_lage_stimme';
+const LAGE_KURZBEFEHL = 'kurzbefehl';     // statt Browser-Stimme den Kurzbefehl „Lage“ starten (Stimme wie am iPhone)
+const LAGE_KURZBEFEHL_NAME = 'Lage';
 
 const lageState = { daten: null, geholt: 0, laedt: false, fehler: '' };
 
@@ -27,6 +30,10 @@ function initLage() {
   renderLage();
   initLageModal();
   if (lageGetUrl()) lageLaden();
+  if ('speechSynthesis' in window) {
+    speechSynthesis.getVoices();   // Safari lädt die Stimmen erst nach dem ersten Abruf
+    speechSynthesis.addEventListener?.('voiceschanged', lageStimmenListeFuellen);
+  }
   setInterval(() => { if (lageGetUrl()) lageLaden(); }, LAGE_REFRESH_MS);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && lageGetUrl() && Date.now() - lageState.geholt > LAGE_STALE_MS) lageLaden();
@@ -231,18 +238,84 @@ function lageButtons(card) {
   });
 }
 
-function lageVorlesen(btn) {
-  const text = lageState.daten && lageState.daten.sprechtext;
-  if (!text || !('speechSynthesis' in window)) { if (typeof showToast === 'function') showToast('Vorlesen ist hier nicht möglich'); return; }
-  if (speechSynthesis.speaking) { speechSynthesis.cancel(); btn.textContent = '▶'; return; }
+/* ---------- Vorlesen ---------- */
+
+// Spaß- und Effektstimmen von macOS/iOS – klingen roboterhaft und werden nie automatisch gewählt
+const LAGE_SPASS_STIMMEN = /\b(eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley|albert|bad news|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|bahh|junior|ralph|fred|kathy)\b/i;
+const LAGE_GUTE_STIMMEN = /\b(anna|petra|helena|markus|yannick|martin|viktor|katja|conrad|amala|florian|seraphina)\b/i;
+
+function lageStimmen() {
+  if (!('speechSynthesis' in window)) return [];
+  return speechSynthesis.getVoices().filter((v) => /^de([-_]|$)/i.test(v.lang));
+}
+function lageStimmenWert(v) {
+  const id = `${v.name} ${v.voiceURI}`;
+  let w = 0;
+  if (/premium/i.test(id)) w += 100;
+  if (/enhanced|erweitert|verbessert|neural|natural/i.test(id)) w += 80;
+  if (LAGE_GUTE_STIMMEN.test(v.name)) w += 50;
+  if (LAGE_SPASS_STIMMEN.test(v.name)) w -= 200;
+  if (/^de[-_]DE$/i.test(v.lang)) w += 5;
+  if (v.localService) w += 2;
+  return w;
+}
+function lageBesteStimme() {
+  const liste = lageStimmen().slice().sort((a, b) => lageStimmenWert(b) - lageStimmenWert(a));
+  return liste[0] || null;
+}
+function lageStimmenWahl() {
+  try { return localStorage.getItem(LAGE_STIMME_KEY) || ''; } catch { return ''; }
+}
+function lageGewaehlteStimme() {
+  const wahl = lageStimmenWahl();
+  if (wahl === LAGE_KURZBEFEHL) return LAGE_KURZBEFEHL;
+  return lageStimmen().find((v) => v.voiceURI === wahl) || lageBesteStimme();
+}
+
+// Uhrzeit im Sprechtext auf „jetzt“ setzen (die Lage kann schon ein paar Minuten alt sein)
+function lageMitAktuellerZeit(text) {
+  const d = new Date();
+  const h = d.getHours(), m = d.getMinutes();
+  const uhr = m ? `${h}:${String(m).padStart(2, '0')} Uhr` : `${h} Uhr`;
+  return String(text).replace(/Es ist \d{1,2}(:\d{2})? Uhr\./, `Es ist ${uhr}.`);
+}
+
+function lageSprechen(text, stimme, fertig) {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'de-DE';
   u.rate = 1.0;
-  const stimme = speechSynthesis.getVoices().find((v) => /^de(-|_)DE/i.test(v.lang));
-  if (stimme) u.voice = stimme;
-  u.onend = u.onerror = () => { btn.textContent = '▶'; };
-  btn.textContent = '■';
+  if (stimme && stimme !== LAGE_KURZBEFEHL) { u.voice = stimme; u.lang = stimme.lang; }
+  u.onend = u.onerror = () => { if (fertig) fertig(); };
+  speechSynthesis.cancel();
   speechSynthesis.speak(u);
+}
+
+function lageVorlesen(btn) {
+  const text = lageState.daten && lageState.daten.sprechtext;
+  const stimme = lageGewaehlteStimme();
+  if (stimme === LAGE_KURZBEFEHL) {
+    window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(LAGE_KURZBEFEHL_NAME);
+    return;
+  }
+  if (!text || !('speechSynthesis' in window)) { if (typeof showToast === 'function') showToast('Vorlesen ist hier nicht möglich'); return; }
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); btn.textContent = '▶'; return; }
+  btn.textContent = '■';
+  lageSprechen(lageMitAktuellerZeit(text), stimme, () => { btn.textContent = '▶'; });
+}
+
+// Auswahlliste „Stimme“ im Einrichten-Fenster
+function lageStimmenListeFuellen() {
+  const sel = document.getElementById('lage-stimme');
+  if (!sel) return;
+  const wahl = lageStimmenWahl();
+  const beste = lageBesteStimme();
+  const liste = lageStimmen().filter((v) => !LAGE_SPASS_STIMMEN.test(v.name))
+    .sort((a, b) => lageStimmenWert(b) - lageStimmenWert(a) || a.name.localeCompare(b.name));
+  const opt = (wert, text) => `<option value="${lageEsc(wert)}">${lageEsc(text)}</option>`;
+  sel.innerHTML = opt('', `Automatisch${beste ? ` (${beste.name})` : ''}`) +
+    liste.map((v) => opt(v.voiceURI, `${v.name}${/^de[-_]DE$/i.test(v.lang) ? '' : ` · ${v.lang}`}`)).join('') +
+    opt(LAGE_KURZBEFEHL, 'Kurzbefehl „Lage“ (Stimme wie am iPhone)');
+  sel.value = [...sel.options].some((o) => o.value === wahl) ? wahl : '';
 }
 
 /* ---------- Einrichten (URL eingeben, testen, speichern) ---------- */
@@ -262,6 +335,17 @@ function initLageModal() {
     lageState.daten = null; lageState.fehler = '';
     zu(); renderLage();
     if (typeof showToast === 'function') showToast('Lage-Adresse entfernt');
+  });
+  const stimmeSel = document.getElementById('lage-stimme');
+  stimmeSel?.addEventListener('change', () => {
+    try { stimmeSel.value ? localStorage.setItem(LAGE_STIMME_KEY, stimmeSel.value) : localStorage.removeItem(LAGE_STIMME_KEY); } catch {}
+    lageStimmeHinweis();
+  });
+  document.getElementById('lage-stimme-test')?.addEventListener('click', () => {
+    const st = lageGewaehlteStimme();
+    if (st === LAGE_KURZBEFEHL) { window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(LAGE_KURZBEFEHL_NAME); return; }
+    if (!('speechSynthesis' in window)) return;
+    lageSprechen(lageMitAktuellerZeit('Hallo Johannes. Es ist 12 Uhr. So klingt diese Stimme bei der Lage.'), st);
   });
   const speichern = document.getElementById('lage-save-btn');
   speichern?.addEventListener('click', async () => {
@@ -302,6 +386,21 @@ function lageModalOeffnen() {
   document.getElementById('lage-delete-btn').hidden = !url;
   status.textContent = url ? '✓ Adresse ist hinterlegt.' : '';
   status.className = url ? 'groq-modal-status ok' : 'groq-modal-status';
+  lageStimmenListeFuellen();
+  lageStimmeHinweis();
   bd.hidden = false;
   setTimeout(() => input.focus(), 60);
+}
+
+function lageStimmeHinweis() {
+  const el = document.getElementById('lage-stimme-hinweis');
+  if (!el) return;
+  const st = lageGewaehlteStimme();
+  if (st === LAGE_KURZBEFEHL) {
+    el.textContent = '▶ startet den Kurzbefehl „Lage“. Er liest mit der Stimme vor, die in seiner Aktion „Text sprechen“ eingestellt ist.';
+  } else if (st && /premium|enhanced|erweitert|verbessert/i.test(`${st.name} ${st.voiceURI}`)) {
+    el.textContent = 'Hochwertige Stimme ausgewählt.';
+  } else {
+    el.textContent = 'Tipp: Hochwertige Stimmen (z. B. „Anna (Premium)“) lassen sich in den Systemeinstellungen laden – oder „Kurzbefehl ‚Lage‘“ wählen.';
+  }
 }
