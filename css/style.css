@@ -3209,3 +3209,26 @@ html[data-theme="light"] .cmd-item:hover {
     max-height: 165px;
   }
 }
+
+/* ==========================================================================
+   iPhone: Kopfzeile passt vollständig auf den Bildschirm (v2.4.4)
+   Versions-Kästchen unter „Board“ statt daneben, Logo und Abstände kompakter
+   ========================================================================== */
+@media (max-width: 520px) {
+  .top-bar-inner { gap: 6px; }
+  .brand { gap: 9px; flex-shrink: 1; min-width: 0; }
+  .brand-logo-wrap { width: 36px; height: 36px; }
+  .brand-title-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .brand-title { font-size: 1.02rem; line-height: 1.1; }
+  .version-badge { font-size: 0.62rem; padding: 0 6px; }
+  .top-actions { gap: 5px; }
+  .filter-trigger-btn { padding: 0 9px; gap: 5px; }
+}
+@media (max-width: 370px) {
+  .top-bar { padding-left: 10px; padding-right: 10px; }
+  .brand-logo-wrap { width: 32px; height: 32px; }
+  .brand { gap: 7px; }
+  .seg-btn { padding: 5px 8px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .filter-trigger-btn { height: 34px; padding: 0 7px; }
+}
