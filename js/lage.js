@@ -100,7 +100,8 @@ async function lageLaden() {
 /* ---------- Darstellung ---------- */
 
 const LAGE_WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const LAGE_URTEIL = { gruen: 'Fahrtag', gelb: 'Mit Vorsicht', rot: 'Heute nicht' };
+const LAGE_URTEIL = { gruen: 'Fahrtag', gelb: 'Fahrtag mit Vorsicht', rot: 'Kein Fahrtag' };
+const LAGE_URTEIL_KURZ = { gruen: 'Fahrtag', gelb: 'Vorsicht', rot: 'Kein Fahrtag' };
 const LAGE_ERHOLUNG = { gruen: 'Gut erholt', gelb: 'Eingeschränkt erholt', rot: 'Schlecht erholt' };
 const LAGE_RANG = { rot: 0, gelb: 1, gruen: 2 };
 
@@ -116,7 +117,7 @@ function lageAmpelSvg(stufe) {
   const farbe = { rot: '#ff2a5c', gelb: '#f5b82e', gruen: '#10b981' };
   const y = { rot: 26, gelb: 70, gruen: 114 };
   const aktiv = farbe[stufe] ? stufe : null;
-  return `<svg class="lage-ampel" viewBox="0 0 60 140" role="img" aria-label="Fahrtag-Ampel ${lageEsc(aktiv ? LAGE_URTEIL[aktiv] : 'unbekannt')}">
+  return `<svg class="lage-ampel" viewBox="0 0 60 140" role="img" aria-label="Versys-Ampel: ${lageEsc(aktiv ? LAGE_URTEIL[aktiv] : 'unbekannt')}">
     <defs><linearGradient id="lageGehaeuse" x1="0" x2="1"><stop offset="0" stop-color="#2a3142"/><stop offset="1" stop-color="#141925"/></linearGradient>
     <filter id="lageGlow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="5"/></filter></defs>
     <rect x="3" y="3" width="54" height="134" rx="16" fill="url(#lageGehaeuse)" stroke="rgba(255,255,255,.12)"/>
@@ -173,15 +174,29 @@ function renderLage() {
 
   if (schmal && !lageState.offen) {
     const svWarn = sv.stufe === 'bald' || sv.stufe === 'faellig';
-    const zusatz = lageState.laedt ? 'lädt…' : lageState.fehler ? '⚠ ' + lageState.fehler
-      : `${lageWochentag(L.datum)} ${Number(L.datum.slice(8, 10))}.${Number(L.datum.slice(5, 7))}.${L.erstellt ? ` · ${L.erstellt} Uhr` : ''}`;
-    card.className = `lage-card glass-panel lage-eingeklappt lage-s-${lageEsc(f.stufe || 'gelb')}`;
+    const datum = `${lageWochentag(L.datum)} ${Number(L.datum.slice(8, 10))}.${Number(L.datum.slice(5, 7))}.`;
+    // Kurzfassung des Tages: Dienst · Training · Erholung · Wetter
+    const teile = [];
+    const heute = di.heute || [];
+    if (heute.length) teile.push(heute.map((x) => `${String(x.titel || '').split(' ')[0]} ${lageUhr(x.start)}`).join(', '));
+    else teile.push(di.nachNacht ? 'nach Nachtdienst frei' : 'dienstfrei');
+    if ((p.erledigt || []).length) teile.push('Training erledigt');
+    else if (p.vorhanden && p.ruhetag) teile.push('Ruhetag');
+    else if (p.vorhanden) teile.push(`${String(p.name || 'Training').split(' ')[0]}${p.dauerMin ? ' ' + p.dauerMin + ' min' : ''}`);
+    if (e.stufe) teile.push({ gruen: 'gut erholt', gelb: 'eingeschränkt erholt', rot: 'schlecht erholt' }[e.stufe]);
+    const tw = w && w.tag;
+    if (tw && tw.tempMin != null) teile.push(`${tw.text ? tw.text + ', ' : ''}${tw.tempMin === tw.tempMax ? tw.tempMin : tw.tempMin + '…' + tw.tempMax} °C`);
+    const zeile2 = lageState.laedt ? 'lädt…' : lageState.fehler ? '⚠ ' + lageState.fehler : teile.join(' · ');
+    card.className = 'lage-card glass-panel lage-eingeklappt';
     card.innerHTML = `
       <button type="button" class="lage-zu" data-lage="oeffnen" aria-expanded="false" aria-label="Lage öffnen">
-        <span class="lage-mini-ampel" aria-hidden="true"><i class="r${f.stufe === 'rot' ? ' an' : ''}"></i><i class="y${f.stufe === 'gelb' ? ' an' : ''}"></i><i class="g${f.stufe === 'gruen' ? ' an' : ''}"></i></span>
         <span class="lage-zu-text">
-          <span class="lage-zu-zeile"><strong class="lage-titel">Lage</strong><span class="lage-zu-urteil s-${lageEsc(f.stufe)}">${LAGE_URTEIL[f.stufe] || ''}</span>${svWarn ? `<span class="lage-zu-service s-${sv.stufe === 'faellig' ? 'rot' : 'gelb'}">🔧 ${sv.restKm != null && sv.restKm > 0 ? lageKm(sv.restKm) + ' km' : 'Service'}</span>` : ''}</span>
-          <span class="lage-zu-info">${lageEsc(zusatz)}</span>
+          <span class="lage-zu-zeile"><strong class="lage-titel">Lage</strong><span class="lage-zu-datum">${lageEsc(datum)}${L.erstellt ? ` · ${lageEsc(L.erstellt)} Uhr` : ''}</span></span>
+          <span class="lage-zu-info">${lageEsc(zeile2)}</span>
+        </span>
+        <span class="lage-zu-chips">
+          <span class="lage-chip" title="Fahrtag-Ampel Versys"><span aria-hidden="true">🏍</span><i class="lage-dot s-${lageEsc(f.stufe)}"></i>${LAGE_URTEIL_KURZ[f.stufe] || ''}</span>
+          ${svWarn ? `<span class="lage-chip" title="Service Versys"><span aria-hidden="true">🔧</span><i class="lage-dot s-${sv.stufe === 'faellig' ? 'rot' : 'gelb'}"></i>${sv.restKm != null && sv.restKm > 0 ? lageKm(sv.restKm) + ' km' : 'fällig'}</span>` : ''}
         </span>
         <span class="lage-zu-pfeil" aria-hidden="true">›</span>
       </button>`;
@@ -190,7 +205,7 @@ function renderLage() {
   }
   const gruende = (f.gruende || []).filter((g) => g.stufe !== 'info' && (f.stufe === 'gruen' || g.stufe !== 'gruen'))
     .sort((a, b) => LAGE_RANG[a.stufe] - LAGE_RANG[b.stufe]).slice(0, 3);
-  const fenster = f.fenster && f.stufe !== 'rot' ? `${lageUhr(f.fenster.von)}–${lageUhr(f.fenster.bis)} Uhr` : (f.stufe === 'rot' ? 'Versys bleibt in der Garage' : '');
+  const fenster = f.fenster && f.stufe !== 'rot' ? `${lageUhr(f.fenster.von)}–${lageUhr(f.fenster.bis)} Uhr` : (f.stufe === 'rot' ? 'bleibt heute in der Garage' : '');
 
   // Dienst
   let dienst = '';
@@ -234,6 +249,7 @@ function renderLage() {
       <div class="lage-ampelbox">
         ${lageAmpelSvg(f.stufe)}
         <div class="lage-ampeltext">
+          <div class="lage-ampel-label">Versys</div>
           <div class="lage-urteil s-${lageEsc(f.stufe)}">${LAGE_URTEIL[f.stufe] || 'Fahrtag'}</div>
           ${fenster ? `<div class="lage-fenster">${lageEsc(fenster)}</div>` : ''}
           <ul class="lage-gruende">${gruende.map((g) => `<li>${lageEsc(g.text)}</li>`).join('')}</ul>
