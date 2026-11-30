@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '2.4.5';
+const APP_VERSION = '2.4.6';
 const APP_BUILD_DATE = '30.11.2026';
 
 const APPS = [
@@ -616,6 +616,7 @@ function renderDock() {
   if (!dock) return;
 
   const ordered = getOrderedApps();
+  dock.closest('.floating-dock')?.style.setProperty('--n', String(ordered.length));
 
   dock.innerHTML = ordered.map((app) => {
     const isVisible = state.visibleApps.includes(app.id);
@@ -685,6 +686,64 @@ function renderDock() {
       }
     });
   });
+
+  requestAnimationFrame(() => dock.classList.toggle('ueberlauf', dock.scrollWidth > dock.clientWidth + 1));
+  initDockVerhalten();
+}
+
+/* Dock: Vergrößerung unter dem Zeiger (Mac) und Aus-/Einblenden beim Scrollen (iPhone) */
+let dockVerhaltenAktiv = false;
+function initDockVerhalten() {
+  if (dockVerhaltenAktiv) return;
+  const dock = document.getElementById('dock-inner');
+  const leiste = dock?.closest('.floating-dock');
+  if (!dock || !leiste) return;
+  dockVerhaltenAktiv = true;
+
+  const zeiger = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const wenigBewegung = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const schmal = window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px)');
+
+  const zuruecksetzen = () => dock.querySelectorAll('.dock-item').forEach((el) => el.style.removeProperty('--s'));
+  let rahmen = 0;
+  dock.addEventListener('mousemove', (e) => {
+    if (!zeiger.matches || wenigBewegung.matches || schmal.matches) return;
+    cancelAnimationFrame(rahmen);
+    rahmen = requestAnimationFrame(() => {
+      const icon = parseFloat(getComputedStyle(leiste).getPropertyValue('--icon')) || 46;
+      const reichweite = icon * 2.6;
+      dock.querySelectorAll('.dock-item').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const abstand = Math.abs(e.clientX - (r.left + r.width / 2));
+        const nah = Math.max(0, 1 - abstand / reichweite);
+        const s = 1 + 0.45 * (1 - Math.cos(nah * Math.PI)) / 2;
+        el.style.setProperty('--s', s.toFixed(3));
+      });
+    });
+  });
+  dock.addEventListener('mouseleave', () => { cancelAnimationFrame(rahmen); zuruecksetzen(); });
+
+  let letzteY = window.scrollY;
+  let wartet = false;
+  window.addEventListener('scroll', () => {
+    if (wartet) return;
+    wartet = true;
+    requestAnimationFrame(() => {
+      wartet = false;
+      const y = window.scrollY;
+      const d = y - letzteY;
+      const amEnde = window.innerHeight + y >= document.documentElement.scrollHeight - 48;
+      if (!schmal.matches || y < 80 || amEnde) leiste.classList.remove('versteckt');
+      else if (d > 6) leiste.classList.add('versteckt');
+      else if (d < -6) leiste.classList.remove('versteckt');
+      if (Math.abs(d) > 6 || y < 80) letzteY = y;
+    });
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    leiste.classList.remove('versteckt');
+    dock.classList.toggle('ueberlauf', dock.scrollWidth > dock.clientWidth + 1);
+  }, { passive: true });
 }
 
 /* ==========================================================================
