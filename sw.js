@@ -1,4 +1,4 @@
-const CACHE_NAME = 'app-dashboard-v2.4.4';
+const CACHE_NAME = 'app-dashboard-v2.4.5';
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +19,8 @@ const ASSETS = [
   './icons/gesundheit.png',
   './icons/zna-navi.png',
   './icons/analytics.png',
-  './icons/wissen.png'
+  './icons/wissen.png',
+  './icons/simulator.png'
 ];
 
 self.addEventListener('install', (event) => {

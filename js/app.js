@@ -2,8 +2,8 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '2.4.4';
-const APP_BUILD_DATE = '29.11.2026';
+const APP_VERSION = '2.4.5';
+const APP_BUILD_DATE = '30.11.2026';
 
 const APPS = [
   {
@@ -69,6 +69,27 @@ const APPS = [
       { label: '📍 Leitstellen', url: 'https://zna.vjbackhaus.de/?ansicht=leitstellen' }
     ],
     keywords: 'zna navi notaufnahme klinik krankenhaus waze navigation rettungsdienst anfahrt leitstelle'
+  },
+  {
+    id: 'simulator',
+    title: 'Simulator',
+    domain: 'simulator.vjbackhaus.de',
+    url: 'https://simulator.vjbackhaus.de/',
+    icon: 'icons/simulator.png',
+    category: 'rettungsdienst',
+    categoryLabel: 'Rettungsdienst · Fall des Tages',
+    accent: '#ff4a70',
+    glow: 'rgba(255, 74, 112, 0.22)',
+    border: 'rgba(255, 74, 112, 0.45)',
+    contrast: 'light',
+    bentoWide: false,
+    description: 'Fall des Tages – Einsatzszenarien Schritt für Schritt, bewertet nach ÄLRD Bayern, mit Wiederholung deiner Lücken.',
+    telemetry: 'Bewertung nach ÄLRD Bayern · Wiederholung',
+    quickActions: [
+      { label: '🚑 Fall des Tages', url: 'https://simulator.vjbackhaus.de/#/heute' },
+      { label: '📈 Verlauf', url: 'https://simulator.vjbackhaus.de/#/verlauf' }
+    ],
+    keywords: 'simulator fallsimulator fall des tages rettungsdienst training einsatz szenario übung notfallsanitäter älrd'
   },
   {
     id: 'notizen',
@@ -162,8 +183,13 @@ function loadAppOrder() {
     const saved = JSON.parse(localStorage.getItem('dashboard_app_order') || 'null');
     if (Array.isArray(saved) && saved.length > 0) {
       const valid = saved.filter((id) => DEFAULT_ORDER.includes(id));
-      const missing = DEFAULT_ORDER.filter((id) => !valid.includes(id));
-      return [...valid, ...missing];
+      // Neue Apps hinter ihrem Vorgänger aus der Standardreihenfolge einsortieren (nicht ans Ende)
+      DEFAULT_ORDER.forEach((id, i) => {
+        if (valid.includes(id)) return;
+        const vorher = DEFAULT_ORDER.slice(0, i).reverse().find((v) => valid.includes(v));
+        valid.splice(vorher ? valid.indexOf(vorher) + 1 : 0, 0, id);
+      });
+      return valid;
     }
   } catch (e) {}
   return [...DEFAULT_ORDER];
@@ -172,9 +198,17 @@ function loadAppOrder() {
 function loadVisibleApps() {
   try {
     const saved = JSON.parse(localStorage.getItem('dashboard_visible_apps') || 'null');
+    // Apps, die seit dem letzten Speichern neu dazugekommen sind, werden automatisch eingeblendet
+    const BEKANNT_VOR_SIMULATOR = DEFAULT_ORDER.filter((id) => id !== 'simulator');
+    const bekannt = JSON.parse(localStorage.getItem('dashboard_known_apps') || 'null') || BEKANNT_VOR_SIMULATOR;
+    localStorage.setItem('dashboard_known_apps', JSON.stringify(DEFAULT_ORDER));
     if (Array.isArray(saved)) {
       const valid = saved.filter((id) => DEFAULT_ORDER.includes(id));
-      if (valid.length > 0) return valid;
+      DEFAULT_ORDER.forEach((id) => { if (!bekannt.includes(id) && !valid.includes(id)) valid.push(id); });
+      if (valid.length > 0) {
+        localStorage.setItem('dashboard_visible_apps', JSON.stringify(valid));
+        return valid;
+      }
     }
   } catch (e) {}
   return [...DEFAULT_ORDER];
