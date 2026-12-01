@@ -489,29 +489,44 @@ html[data-theme="dark"] .icon-moon { display: none; }
 html[data-theme="light"] .icon-sun { display: none; }
 
 /* ==========================================================================
-   Main Layout & Top Widgets (Clock 1st, Memo 2nd, Filter Bar 3rd)
+   Main Layout & Unified Hero Row (v3.0.0 Spatial Bento Command Center)
    ========================================================================== */
 .dashboard-main {
-  max-width: 1380px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 20px 24px 40px;
+  padding: 16px 24px 32px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   transition: padding-right 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .top-widgets-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+}
+
+.hero-top-row {
+  display: grid;
+  grid-template-columns: minmax(320px, 4.7fr) minmax(0, 7.3fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 920px) {
+  .hero-top-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
 }
 
 .clock-card {
-  padding: 18px 24px;
+  padding: 13px 18px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
 }
 
 .clock-card-clickable {
@@ -737,12 +752,14 @@ html[data-theme="light"] .clock-chrono-pill.is-paused {
   50% { opacity: 0.35; transform: scale(0.75); }
 }
 
-/* Scratchpad Widget (Directly below Clock) */
+/* Scratchpad Widget (Side-by-side with Clock on Desktop, compact below on iPhone) */
 .scratchpad-card {
-  padding: 10px 14px;
+  padding: 12px 15px;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .scratchpad-header {
@@ -1246,38 +1263,160 @@ html[data-theme="light"] .notes-present-badge {
 }
 
 /* ==========================================================================
-   Bento App Grid & Interactive App Cards
+   Apps Section Toolbar (Category Quick-Filter + Sort Toggle)
+   ========================================================================== */
+.apps-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.apps-cat-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.apps-cat-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 31px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-theme="light"] .apps-cat-tab {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.apps-cat-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--border-highlight);
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.apps-cat-tab.active {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+}
+
+html[data-theme="light"] .apps-cat-tab.active {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.22);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.apps-cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.apps-cat-dot.dot-all { background: #94a3b8; }
+.apps-cat-dot.dot-rd { background: #ff2a5c; box-shadow: 0 0 6px rgba(255, 42, 92, 0.7); }
+.apps-cat-dot.dot-sport { background: #ff7a33; box-shadow: 0 0 6px rgba(255, 122, 51, 0.7); }
+.apps-cat-dot.dot-alltag { background: #38bdf8; box-shadow: 0 0 6px rgba(56, 189, 248, 0.7); }
+
+.apps-cat-tab.active .apps-cat-dot.dot-all {
+  background: var(--text-primary);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+}
+
+.apps-cat-tab .cat-sm {
+  display: none;
+}
+
+.apps-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 31px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.apps-sort-btn:focus:not(:focus-visible),
+.apps-cat-tab:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.apps-sort-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.apps-sort-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-highlight);
+}
+
+.apps-sort-btn.active {
+  color: #0b0d13;
+  background: var(--accent-gold);
+  border-color: transparent;
+  box-shadow: 0 2px 12px rgba(245, 184, 46, 0.35);
+}
+
+/* ==========================================================================
+   Bento App Grid & Interactive App Cards (Gap-free 4-Col Desktop / 2-Col / 1-Col)
    ========================================================================== */
 .bento-grid {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
 }
 
-/* Responsive Spans for the 7 Apps in a 12-Column Bento Layout */
 .app-card {
-  grid-column: span 4;
+  grid-column: auto;
   position: relative;
-  border-radius: var(--radius-xl);
+  border-radius: 20px;
   background: var(--bg-card);
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--card-shadow);
-  padding: 15px 17px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 11px;
+  gap: 10px;
+  min-width: 0;
   overflow: hidden;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease, box-shadow 0.26s ease, background 0.26s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
   cursor: pointer;
 }
 
-/* Highlight wide cards for visual rhythm when all 7 are shown */
 .app-card.bento-wide {
-  grid-column: span 6;
+  grid-column: auto;
 }
 
 /* Dynamic Cursor Spotlight Overlay */
@@ -1349,9 +1488,9 @@ html[data-theme="light"] .notes-present-badge {
 
 .app-icon-box {
   position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 13px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   flex-shrink: 0;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.12);
   overflow: hidden;
@@ -1372,18 +1511,16 @@ html[data-theme="light"] .notes-present-badge {
 .app-title-group {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 
 .app-category-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.65rem;
+  display: block;
+  font-size: 0.63rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.055em;
   color: var(--app-accent, #ff2a5c);
   white-space: nowrap;
   overflow: hidden;
@@ -1392,7 +1529,7 @@ html[data-theme="light"] .notes-present-badge {
 
 .app-title {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.08rem;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.18;
@@ -1404,11 +1541,12 @@ html[data-theme="light"] .notes-present-badge {
 .app-usage-line,
 .app-domain {
   font-family: var(--font-mono);
-  font-size: 0.71rem;
+  font-size: 0.69rem;
   color: var(--text-muted);
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .domain-status-dot {
@@ -1417,61 +1555,92 @@ html[data-theme="light"] .notes-present-badge {
   border-radius: 50%;
   background: var(--accent-emerald);
   box-shadow: 0 0 6px var(--accent-emerald);
+  flex-shrink: 0;
 }
 
-/* Card Top Right Actions (Shortcut Key + Pin + Split View) */
+/* Card Top Right Actions (Calm Launch Arrow + On-Demand Reorder / Keycap) */
 .card-meta-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
+  align-self: flex-start;
 }
 
 .shortcut-badge {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  padding: 3px 7px;
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.045);
   border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.18s ease, color 0.18s ease;
 }
 
-.card-action-btn {
+.app-card:hover .shortcut-badge {
+  opacity: 1;
+}
+
+.bento-grid.is-sorting .shortcut-badge {
+  display: none;
+}
+
+.launch-arrow-btn {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text-secondary);
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  cursor: pointer;
-  transition: all 0.18s ease;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
 }
 
-.card-action-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text-primary);
-  border-color: var(--border-highlight);
+html[data-theme="light"] .launch-arrow-btn {
+  background: rgba(15, 23, 42, 0.04);
 }
 
-.card-action-btn.pinned {
-  color: var(--accent-gold);
-  border-color: rgba(245, 184, 46, 0.4);
-  background: rgba(245, 184, 46, 0.12);
+.app-card:hover .launch-arrow-btn,
+.launch-arrow-btn:hover {
+  background: var(--app-accent, #ff2a5c);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 14px -2px var(--app-glow, rgba(255, 42, 92, 0.45));
+  transform: translate(1px, -1px);
 }
 
-.card-action-btn svg {
-  width: 14px;
-  height: 14px;
+.app-card[data-contrast="dark"]:hover .launch-arrow-btn,
+.app-card[data-contrast="dark"] .launch-arrow-btn:hover {
+  color: #0b0d13;
 }
 
-/* Reorder Controls & Drag States */
+/* Reorder Controls — hidden cleanly until Sort Mode is toggled */
 .move-controls {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 3px;
+}
+
+.bento-grid.is-sorting .move-controls {
+  display: inline-flex;
+}
+
+.bento-grid.is-sorting .launch-arrow-btn {
+  display: none;
+}
+
+.bento-grid.is-sorting .app-card {
+  border-style: dashed;
+  border-color: rgba(245, 184, 46, 0.35);
 }
 
 .move-btn {
@@ -1528,54 +1697,65 @@ html[data-theme="light"] .notes-present-badge {
 .card-inline-Prompt {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
-  border-radius: 11px;
-  padding: 6px 10px;
-  margin-top: -2px;
+  border-radius: 10px;
+  padding: 4px 5px 4px 10px;
+  margin-top: -1px;
+  min-width: 0;
+}
+
+.card-inline-Prompt:focus-within {
+  border-color: rgba(240, 180, 41, 0.55);
 }
 
 .card-inline-Prompt input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   color: var(--text-primary);
-  font-size: 0.81rem;
+  font-size: 0.78rem;
   outline: none;
 }
 
 .card-inline-Prompt button {
-  padding: 4px 10px;
+  padding: 4px 9px;
   border-radius: 7px;
   border: none;
   background: var(--app-accent, #f5b82e);
   color: #0b0d13;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* Quick Chips / Deep-Link Sub-Actions */
 .card-quick-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 2px;
 }
 
 .quick-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  padding: 4.5px 9.5px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.045);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.18s ease;
 }
 
@@ -2534,9 +2714,10 @@ html[data-theme="light"] .cmd-item:hover {
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
-@media (max-width: 1120px) {
-  .app-card, .app-card.bento-wide {
-    grid-column: span 6;
+@media (max-width: 1179px) {
+  .bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 }
 
@@ -2561,25 +2742,58 @@ html[data-theme="light"] .cmd-item:hover {
     gap: 6px;
   }
   .dashboard-main {
-    padding: 14px 12px 32px;
+    padding: 12px 12px 28px;
+    gap: 12px;
   }
-  .clock-card, .scratchpad-card, .filter-bar {
-    padding: 14px 16px;
+  .top-widgets-section {
+    gap: 10px;
   }
-  .filter-right-controls {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .inline-search-wrap {
-    max-width: none;
-  }
-  .app-card, .app-card.bento-wide {
-    grid-column: span 12;
+  .clock-card {
     padding: 12px 14px;
-    gap: 9px;
+  }
+  .scratchpad-card {
+    padding: 10px 12px;
+  }
+  .apps-toolbar {
+    margin-bottom: 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .apps-cat-tabs {
+    gap: 5px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .apps-cat-tab {
+    height: 29px;
+    padding: 0 9px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+  .apps-cat-tab .cat-lg {
+    display: none;
+  }
+  .apps-cat-tab .cat-sm {
+    display: inline;
+  }
+  .apps-sort-btn {
+    height: 29px;
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .apps-sort-btn .sort-label {
+    display: none;
   }
   .bento-grid {
-    gap: 10px;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .app-card {
+    padding: 12px 13px;
+    gap: 9px;
+    border-radius: 18px;
   }
   .card-top {
     gap: 8px;
@@ -2601,14 +2815,14 @@ html[data-theme="light"] .cmd-item:hover {
     font-size: 0.98rem;
   }
   .move-btn {
-    width: 22px;
-    height: 24px;
-    font-size: 0.65rem;
+    width: 26px;
+    height: 26px;
+    font-size: 0.68rem;
   }
-  .launch-cta-red {
+  .launch-arrow-btn {
+    width: 28px;
     height: 28px;
-    padding: 0 9px;
-    font-size: 0.72rem;
+    border-radius: 9px;
   }
   .card-meta-actions {
     flex-shrink: 0;

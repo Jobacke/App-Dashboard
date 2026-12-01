@@ -2,8 +2,8 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '2.4.6';
-const APP_BUILD_DATE = '30.11.2026';
+const APP_VERSION = '3.0.0';
+const APP_BUILD_DATE = '01.12.2026';
 
 const APPS = [
   {
@@ -13,7 +13,7 @@ const APPS = [
     url: 'https://schicht.vjbackhaus.de/',
     icon: 'icons/schichttagebuch.png',
     category: 'rettungsdienst',
-    categoryLabel: 'Rettungsdienst · Dienstplan',
+    categoryLabel: 'RD · Dienstplan',
     accent: '#ff2a5c',
     glow: 'rgba(255, 42, 92, 0.22)',
     border: 'rgba(255, 42, 92, 0.45)',
@@ -34,14 +34,14 @@ const APPS = [
     url: 'https://wissen.vjbackhaus.de/',
     icon: 'icons/wissen.png',
     category: 'rettungsdienst',
-    categoryLabel: 'Rettungsdienst · Wissensdatenbank',
+    categoryLabel: 'RD · Wissen',
     accent: '#f0b429',
     glow: 'rgba(240, 180, 41, 0.22)',
     border: 'rgba(240, 180, 41, 0.45)',
     contrast: 'dark',
     bentoWide: true,
     hasInlineSearch: true,
-    inlineSearchPlaceholder: 'Direktsuche in Wissen RD (z. B. ACS, Analgesie, Kinder)…',
+    inlineSearchPlaceholder: 'Direktsuche (ACS, Analgesie…)',
     description: 'Persönliche Wissensdatenbank für den Rettungsdienst – strukturierte Algorithmen, Medikamente & Leitlinien, per Siri und Claude abrufbar.',
     telemetry: 'Siri-Kurzbefehle & KI-Assistent integriert',
     quickActions: [
@@ -57,7 +57,7 @@ const APPS = [
     url: 'https://zna.vjbackhaus.de/',
     icon: 'icons/zna-navi.png',
     category: 'rettungsdienst',
-    categoryLabel: 'Rettungsdienst · Navigation',
+    categoryLabel: 'RD · Navigation',
     accent: '#ff3355',
     glow: 'rgba(255, 51, 85, 0.22)',
     border: 'rgba(255, 51, 85, 0.45)',
@@ -77,7 +77,7 @@ const APPS = [
     url: 'https://simulator.vjbackhaus.de/',
     icon: 'icons/simulator.png',
     category: 'rettungsdienst',
-    categoryLabel: 'Rettungsdienst · Fall des Tages',
+    categoryLabel: 'RD · Fallsimulator',
     accent: '#ff4a70',
     glow: 'rgba(255, 74, 112, 0.22)',
     border: 'rgba(255, 74, 112, 0.45)',
@@ -98,7 +98,7 @@ const APPS = [
     url: 'https://remembers.vjbackhaus.de/',
     icon: 'icons/notizen.png',
     category: 'alltag',
-    categoryLabel: 'Alltag · Sprachnotizen & Memos',
+    categoryLabel: 'Alltag · Memos',
     accent: '#eab308',
     glow: 'rgba(234, 179, 8, 0.22)',
     border: 'rgba(234, 179, 8, 0.45)',
@@ -118,7 +118,7 @@ const APPS = [
     url: 'https://cockpit.vjbackhaus.de/',
     icon: 'icons/gesundheit.png',
     category: 'performance',
-    categoryLabel: 'Gesundheit · Vital-Cockpit',
+    categoryLabel: 'Vital · Cockpit',
     accent: '#ff7a59',
     glow: 'rgba(255, 122, 89, 0.22)',
     border: 'rgba(255, 122, 89, 0.45)',
@@ -139,7 +139,7 @@ const APPS = [
     url: 'https://analytics.vjbackhaus.de/',
     icon: 'icons/analytics.png',
     category: 'performance',
-    categoryLabel: 'Sport · Strava & Zwift Coaching',
+    categoryLabel: 'Sport · Coaching',
     accent: '#ff6b1a',
     glow: 'rgba(255, 107, 26, 0.24)',
     border: 'rgba(255, 107, 26, 0.48)',
@@ -159,7 +159,7 @@ const APPS = [
     url: 'https://tagebuch.vjbackhaus.de/',
     icon: 'icons/mopped.png',
     category: 'alltag',
-    categoryLabel: 'Technik · Moppedtagebuch',
+    categoryLabel: 'Bike · Tagebuch',
     accent: '#38bdf8',
     glow: 'rgba(56, 189, 248, 0.22)',
     border: 'rgba(56, 189, 248, 0.45)',
@@ -220,6 +220,7 @@ const state = {
   launchMode: localStorage.getItem('dashboard_launch_mode') || 'tab',
   appOrder: loadAppOrder(),
   draggedAppId: null,
+  sortMode: false,
   usageCounts: JSON.parse(localStorage.getItem('dashboard_usage') || '{}'),
   lastOpened: JSON.parse(localStorage.getItem('dashboard_last_opened') || 'null'),
   notizenHasNotes: localStorage.getItem('dashboard_notizen_has_notes') === 'true',
@@ -381,12 +382,12 @@ function renderAppsGrid() {
 
   if (filtered.length === 0) {
     grid.innerHTML = `
-      <div class="glass-panel" style="grid-column: span 12; padding: 36px; text-align: center;">
+      <div class="glass-panel" style="grid-column: 1 / -1; padding: 32px; text-align: center;">
         <p style="font-size: 1.05rem; font-weight: 600; margin-bottom: 6px;">Alle Apps sind ausgeblendet</p>
         <p style="color: var(--text-secondary); font-size: 0.86rem; margin-bottom: 14px;">
-          Wähle oben im Filter-Menü wieder Apps aus oder aktiviere direkt alle 7 Apps.
+          Wähle oben eine Kategorie oder blende direkt alle ${APPS.length} Apps wieder ein.
         </p>
-        <button type="button" class="launch-cta" id="reset-filter-btn" style="cursor:pointer;">Alle 7 Apps einblenden</button>
+        <button type="button" class="launch-cta" id="reset-filter-btn" style="cursor:pointer;">Alle ${APPS.length} Apps einblenden</button>
       </div>
     `;
     document.getElementById('reset-filter-btn')?.addEventListener('click', () => {
@@ -397,10 +398,9 @@ function renderAppsGrid() {
     return;
   }
 
-  const allSelected = state.visibleApps.length === DEFAULT_ORDER.length;
+  grid.classList.toggle('is-sorting', !!state.sortMode);
 
   grid.innerHTML = filtered.map((app) => {
-    const wideClass = (app.bentoWide && allSelected) ? 'bento-wide' : '';
     const opensCount = state.usageCounts[app.id] || 0;
     const orderIdx = state.appOrder.indexOf(app.id);
     const isFirst = orderIdx === 0;
@@ -410,7 +410,7 @@ function renderAppsGrid() {
     const showNotesBadge = app.id === 'notizen' && state.notizenHasNotes;
 
     return `
-      <article class="app-card ${wideClass}"
+      <article class="app-card"
                draggable="true"
                data-app-id="${app.id}"
                data-contrast="${app.contrast}"
@@ -426,7 +426,7 @@ function renderAppsGrid() {
               <span class="app-usage-line">
                 <span class="domain-status-dot" data-status-dot="${app.id}"></span>
                 <span>${usageText}</span>
-                ${showNotesBadge ? '<span class="notes-present-badge"><span class="notes-present-dot"></span>Notizen vorhanden</span>' : ''}
+                ${showNotesBadge ? '<span class="notes-present-badge"><span class="notes-present-dot"></span>Notizen</span>' : ''}
               </span>
             </div>
           </div>
@@ -452,11 +452,11 @@ function renderAppsGrid() {
             <a href="${app.url}"
                target="_blank"
                rel="noopener"
-               class="launch-cta-red"
+               class="launch-arrow-btn"
                data-launch-btn="${app.id}"
-               title="${escapeHtml(app.title)} starten">
-              <span>App</span>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+               title="${escapeHtml(app.title)} starten"
+               aria-label="${escapeHtml(app.title)} starten">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>
               </svg>
             </a>
@@ -466,7 +466,7 @@ function renderAppsGrid() {
         ${app.hasInlineSearch ? `
           <form class="card-inline-Prompt" data-wissen-form="${app.id}">
             <input type="text" placeholder="${escapeHtml(app.inlineSearchPlaceholder)}" aria-label="In Wissen RD suchen" />
-            <button type="submit">Nachschlagen</button>
+            <button type="submit">Suchen</button>
           </form>
         ` : ''}
 
@@ -766,13 +766,33 @@ function renderFilterPopoverList() {
     triggerBtn.classList.toggle('filtered', visibleCount < ordered.length);
   }
 
-  /* Update category preset pill active states */
+  /* Update category preset pill active states (Header popover) */
   document.querySelectorAll('[data-preset-cat]').forEach((pill) => {
     const cat = pill.dataset.presetCat;
     const catApps = APPS.filter((a) => a.category === cat).map((a) => a.id);
     const allCatVisible = catApps.every((id) => state.visibleApps.includes(id));
     pill.classList.toggle('active', allCatVisible);
   });
+
+  /* Sync inline category bar tabs above the Bento grid */
+  const allVisible = visibleCount === ordered.length;
+  document.querySelectorAll('[data-bar-cat]').forEach((tab) => {
+    const cat = tab.dataset.barCat;
+    if (cat === 'all') {
+      tab.classList.toggle('active', allVisible);
+    } else {
+      const catApps = APPS.filter((a) => a.category === cat).map((a) => a.id);
+      const exactMatch = !allVisible && state.visibleApps.length === catApps.length && catApps.every((id) => state.visibleApps.includes(id));
+      tab.classList.toggle('active', exactMatch);
+    }
+  });
+
+  /* Sync sort mode button */
+  const sortBtn = document.getElementById('toggle-reorder-btn');
+  if (sortBtn) {
+    sortBtn.classList.toggle('active', !!state.sortMode);
+    sortBtn.setAttribute('aria-pressed', state.sortMode ? 'true' : 'false');
+  }
 
   if (!listEl) return;
 
@@ -849,6 +869,32 @@ function initFilterPopover() {
       saveVisibleApps();
       renderAll();
     });
+  });
+
+  /* Inline category bar tabs (1-click exclusive filter or back to all) */
+  document.querySelectorAll('[data-bar-cat]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const cat = tab.dataset.barCat;
+      if (cat === 'all') {
+        state.visibleApps = [...DEFAULT_ORDER];
+      } else {
+        const catAppIds = APPS.filter((a) => a.category === cat).map((a) => a.id);
+        const alreadyExclusive = state.visibleApps.length === catAppIds.length && catAppIds.every((id) => state.visibleApps.includes(id));
+        state.visibleApps = alreadyExclusive ? [...DEFAULT_ORDER] : catAppIds;
+      }
+      saveVisibleApps();
+      renderAll();
+    });
+  });
+
+  /* On-demand Reorder Mode toggle */
+  const sortBtn = document.getElementById('toggle-reorder-btn');
+  sortBtn?.addEventListener('click', () => {
+    state.sortMode = !state.sortMode;
+    renderAll();
+    if (state.sortMode) {
+      showToast('Sortiermodus aktiv – nutze ◀ ▶ oder Ziehen');
+    }
   });
 
   document.addEventListener('click', (e) => {
@@ -1988,13 +2034,15 @@ function initLivePingButton() {
     if (label) label.textContent = `${onlineCount || APPS.length} Apps Online`;
   }
 
+  if (label) label.textContent = `${APPS.length} Apps Online`;
+
   btn?.addEventListener('click', () => {
-    checkAll().then(() => showToast('Alle 7 vjbackhaus.de Web-Apps sind erreichbar ✓'));
+    checkAll().then(() => showToast(`Alle ${APPS.length} vjbackhaus.de Web-Apps sind erreichbar ✓`));
   });
 }
 
 /* ==========================================================================
-   Global Keyboard Shortcuts (1-7, Esc)
+   Global Keyboard Shortcuts (1-9, Esc)
    ========================================================================== */
 function initGlobalShortcuts() {
   document.addEventListener('keydown', (e) => {
@@ -2010,7 +2058,7 @@ function initGlobalShortcuts() {
 
     if (isTyping) return;
 
-    if (!e.metaKey && !e.ctrlKey && !e.altKey && /^[1-7]$/.test(e.key)) {
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && /^[1-9]$/.test(e.key)) {
       e.preventDefault();
       const ordered = getOrderedApps();
       const targetApp = ordered[Number(e.key) - 1];

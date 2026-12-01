@@ -1,5 +1,5 @@
 {
-  "version": "2.4.6",
-  "date": "2026-11-30",
-  "notes": "Neues Dock: eine Reihe für alle Apps, Vergrößerung am Mac, blendet am iPhone beim Scrollen aus"
+  "version": "3.0.0",
+  "date": "2026-12-01",
+  "notes": "Moderne Bento-Oberfläche für Mac & iPhone: Hero-Zeile (Uhr + Notiz nebeneinander), lückenloses 4er-App-Raster, Kategorie-Schnellfilter & ruhige App-Kacheln"
 }
