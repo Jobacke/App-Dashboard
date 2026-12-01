@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
+  "version": "3.0.1",
   "date": "2026-12-01",
-  "notes": "Moderne Bento-Oberfläche für Mac & iPhone: Hero-Zeile (Uhr + Notiz nebeneinander), lückenloses 4er-App-Raster, Kategorie-Schnellfilter & ruhige App-Kacheln"
+  "notes": "Lage-Kachel am iPhone klappt per Tipp direkt auf die Kachel wieder ein (ohne Schließen-Button)"
 }

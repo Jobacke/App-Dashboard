@@ -173,6 +173,7 @@ function renderLage() {
   const schmal = lageSchmal();
 
   if (schmal && !lageState.offen) {
+    card.onclick = null;
     const svWarn = sv.stufe === 'bald' || sv.stufe === 'faellig';
     const datum = `${lageWochentag(L.datum)} ${Number(L.datum.slice(8, 10))}.${Number(L.datum.slice(5, 7))}.`;
     // Kurzfassung des Tages: Dienst · Training · Erholung · Wetter
@@ -243,7 +244,7 @@ function renderLage() {
     service = `<span><i class="lage-dot s-${svStufe}"></i>${lageEsc(haupt)}</span>${neben ? `<small>${lageEsc(neben)}</small>` : ''}`;
   }
 
-  card.className = `lage-card glass-panel lage-s-${lageEsc(f.stufe || 'gelb')}`;
+  card.className = `lage-card glass-panel lage-s-${lageEsc(f.stufe || 'gelb')}${schmal ? ' lage-offen-klappbar' : ''}`;
   card.innerHTML = kopf + `
     <div class="lage-body">
       <div class="lage-ampelbox">
@@ -262,8 +263,13 @@ function renderLage() {
         <div class="lage-z"><dt>Wetter</dt><dd>${wetter}</dd></div>
         <div class="lage-z"><dt>Versys</dt><dd>${service}</dd></div>
       </dl>
-    </div>
-    ${schmal ? '<button type="button" class="lage-btn lage-schliessen" data-lage="schliessen" aria-expanded="true">Schließen</button>' : ''}`;
+    </div>`;
+  card.onclick = schmal ? (ev) => {
+    if (ev.target.closest('button, a, [data-lage]')) return;
+    lageState.offen = false;
+    renderLage();
+    document.getElementById('lage-card')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } : null;
   lageButtons(card);
 }
 
