@@ -1,5 +1,5 @@
 {
-  "version": "3.0.3",
+  "version": "3.1.0",
   "date": "2026-12-01",
-  "notes": "HU & AU der Versys in der Lage-Kachel (inkl. iPhone-Chip bei Fälligkeit) und im Mopped-Schnellzugriff"
+  "notes": "Datum, Uhrzeit & Stoppuhr mittig in der Kopfzeile integriert, Kurznotiz über die volle Breite – optimiert für Mac & iPhone 16"
 }
