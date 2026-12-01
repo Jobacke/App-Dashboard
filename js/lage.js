@@ -2,7 +2,7 @@
    Lage-Kachel – „Siri, Lage“ im Board
    --------------------------------------------------------------------------
    Holt die Lage als JSON vom Gesundheitscockpit-Empfänger (Apps Script, Lage.gs)
-   und zeigt Fahrtag-Ampel, Dienst, Training, Erholung, Wetter und Service.
+   und zeigt Fahrtag-Ampel, Dienst, Training, Erholung, Wetter, Service und HU/AU.
 
    Die Empfänger-URL enthält den geheimen Schlüssel. Sie steht deshalb NICHT im Code,
    sondern wird einmal über „Lage einrichten“ eingegeben und nur lokal im Browser gespeichert.
@@ -141,7 +141,7 @@ function renderLage() {
         ${lageAmpelSvg(null)}
         <div>
           <strong class="lage-titel">Lage</strong>
-          <p class="lage-leer-text">Dienst, Training, Erholung, Wetter, Fahrtag-Ampel und Service auf einen Blick – wie bei „Siri, Lage“.</p>
+          <p class="lage-leer-text">Dienst, Training, Erholung, Wetter, Fahrtag-Ampel, Service und HU/AU auf einen Blick – wie bei „Siri, Lage“.</p>
         </div>
         <button type="button" class="lage-btn lage-btn-primary" data-lage="einrichten">Lage einrichten</button>
       </div>`;
@@ -169,12 +169,13 @@ function renderLage() {
     return;
   }
 
-  const f = L.fahrtag || {}, di = L.dienst || {}, p = L.plan || {}, e = L.erholung || {}, w = L.wetter, sv = L.service || {};
+  const f = L.fahrtag || {}, di = L.dienst || {}, p = L.plan || {}, e = L.erholung || {}, w = L.wetter, sv = L.service || {}, hu = L.huAu || {};
   const schmal = lageSchmal();
 
   if (schmal && !lageState.offen) {
     card.onclick = null;
     const svWarn = sv.stufe === 'bald' || sv.stufe === 'faellig';
+    const huWarn = hu.stufe === 'bald' || hu.stufe === 'faellig';
     const datum = `${lageWochentag(L.datum)} ${Number(L.datum.slice(8, 10))}.${Number(L.datum.slice(5, 7))}.`;
     // Kurzfassung des Tages: Dienst · Training · Erholung · Wetter
     const teile = [];
@@ -198,6 +199,7 @@ function renderLage() {
         <span class="lage-zu-chips">
           <span class="lage-chip" title="Fahrtag-Ampel Versys"><span aria-hidden="true">🏍</span><i class="lage-dot s-${lageEsc(f.stufe)}"></i>${LAGE_URTEIL_KURZ[f.stufe] || ''}</span>
           ${svWarn ? `<span class="lage-chip" title="Service Versys"><span aria-hidden="true">🔧</span><i class="lage-dot s-${sv.stufe === 'faellig' ? 'rot' : 'gelb'}"></i>${sv.restKm != null && sv.restKm > 0 ? lageKm(sv.restKm) + ' km' : 'fällig'}</span>` : ''}
+          ${huWarn ? `<span class="lage-chip" title="HU / AU Versys"><span aria-hidden="true">📋</span><i class="lage-dot s-${hu.stufe === 'faellig' ? 'rot' : 'gelb'}"></i>HU ${hu.stufe === 'faellig' ? 'überfällig' : lageEsc(hu.monatJahr || 'fällig')}</span>` : ''}
         </span>
         <span class="lage-zu-pfeil" aria-hidden="true">›</span>
       </button>`;
@@ -234,15 +236,30 @@ function renderLage() {
   const wetter = t && t.tempMin != null ? `<span>${lageEsc(t.text || '')} · ${lageEsc(t.tempMin)}${t.tempMin !== t.tempMax ? '–' + lageEsc(t.tempMax) : ''} °C</span>
     <small>Regen ${lageEsc(t.regenProzent ?? 0)} % · Böen ${lageEsc(t.boeen ?? 0)} km/h${w.sonnenuntergang ? ` · Sonne bis ${lageEsc(lageUhr(w.sonnenuntergang))}` : ''}</small>` : '<span>nicht verfügbar</span>';
 
-  // Service
+  // Service & HU/AU
   const svStufe = { ok: 'gruen', bald: 'gelb', faellig: 'rot' }[sv.stufe];
-  let service = '<span>nicht verfügbar</span>';
+  let service = '';
   if (sv.stufe && sv.stufe !== 'unbekannt') {
     const haupt = sv.restKm == null ? 'Service' : sv.restKm <= 0 ? `Service seit ${lageKm(-sv.restKm)} km überfällig` : `Service in ${lageKm(sv.restKm)} km`;
     const neben = [sv.kmStand ? `Stand ${lageKm(sv.kmStand)} km` : '', sv.naechsterKm ? `fällig bei ${lageKm(sv.naechsterKm)} km` : '',
       sv.restTage != null ? (sv.restTage < 0 ? `Termin seit ${-sv.restTage} Tagen fällig` : `Termin in ${sv.restTage} Tagen`) : ''].filter(Boolean).join(' · ');
     service = `<span><i class="lage-dot s-${svStufe}"></i>${lageEsc(haupt)}</span>${neben ? `<small>${lageEsc(neben)}</small>` : ''}`;
   }
+  const huStufe = { ok: 'gruen', bald: 'gelb', faellig: 'rot' }[hu.stufe];
+  if (hu.stufe && hu.stufe !== 'unbekannt' && hu.monatJahr) {
+    const huHaupt = hu.stufe === 'faellig'
+      ? `HU/AU ${hu.monatJahr} überfällig`
+      : hu.restMonate === 0
+        ? `HU/AU ${hu.monatJahr} · diesen Monat`
+        : `HU/AU ${hu.monatJahr}`;
+    const huNeben = hu.stufe === 'faellig'
+      ? `seit ${Math.abs(hu.restMonate || 0) <= 1 ? '1 Monat' : Math.abs(hu.restMonate) + ' Monaten'} abgelaufen`
+      : hu.restMonate > 0
+        ? `in ${hu.restMonate === 1 ? '1 Monat' : hu.restMonate + ' Monaten'}`
+        : '';
+    service += `<span class="lage-huau"><i class="lage-dot s-${huStufe}"></i>${lageEsc(huHaupt)}</span>${huNeben ? `<small>${lageEsc(huNeben)}</small>` : ''}`;
+  }
+  if (!service) service = '<span>nicht verfügbar</span>';
 
   card.className = `lage-card glass-panel lage-s-${lageEsc(f.stufe || 'gelb')}${schmal ? ' lage-offen-klappbar' : ''}`;
   card.innerHTML = kopf + `

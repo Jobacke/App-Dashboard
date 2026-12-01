@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.0.2';
+const APP_VERSION = '3.0.3';
 const APP_BUILD_DATE = '01.12.2026';
 
 const APPS = [
@@ -165,13 +165,13 @@ const APPS = [
     border: 'rgba(56, 189, 248, 0.45)',
     contrast: 'dark',
     bentoWide: true,
-    description: 'Digitales Motorrad-Logbuch für Touren, Wartungsintervalle, Tankstopps, Reifenverschleiß und Fahrzeug-Telemetrie.',
-    telemetry: 'Touren-, Tank- & Wartungs-Historie',
+    description: 'Digitales Motorrad-Logbuch für Touren, Wartungsintervalle, HU/AU, Tankstopps, Reifenverschleiß und Fahrzeug-Telemetrie.',
+    telemetry: 'Touren-, Tank-, Service- & HU/AU-Historie',
     quickActions: [
       { label: '⛽ KM & Tanken', url: 'https://tagebuch.vjbackhaus.de/?quick=1' },
-      { label: '🔧 Service', url: 'https://tagebuch.vjbackhaus.de/service' }
+      { label: '🔧 Service & HU/AU', url: 'https://tagebuch.vjbackhaus.de/service' }
     ],
-    keywords: 'mopped moppedtagebuch motorrad touren tanken wartung kilometerstand bike'
+    keywords: 'mopped moppedtagebuch motorrad touren tanken wartung service hu au tüv kilometerstand bike'
   }
 ];
 
