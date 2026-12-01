@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Board" />
-  <link rel="manifest" href="manifest.webmanifest?v=47" />
+  <link rel="manifest" href="manifest.webmanifest?v=48" />
   <link rel="icon" type="image/svg+xml" href="icons/dashboard.svg" />
   <link rel="alternate icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -18,8 +18,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=47" />
-  <link rel="stylesheet" href="css/lage.css?v=47" />
+  <link rel="stylesheet" href="css/style.css?v=48" />
+  <link rel="stylesheet" href="css/lage.css?v=48" />
   <script>
     try {
       const savedTheme = localStorage.getItem('dashboard_theme') || 'dark';
@@ -48,7 +48,7 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <span class="brand-title">Board</span>
-            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">Version 3.0.1</span>
+            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">Version 3.0.2</span>
           </div>
           <span class="brand-subtitle">vjbackhaus.de Ecosystem</span>
         </div>
@@ -162,10 +162,18 @@
         <!-- 2. Kompakte Kurznotiz & Spracheingabe -->
         <div class="scratchpad-card glass-panel" id="scratchpad-card">
           <div class="scratchpad-header">
-            <div class="scratchpad-left-controls">
-              <span class="scratchpad-title-wrap" title="Kurznotiz" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="scratchpad-icon"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <div class="scratchpad-title-bar">
+              <span class="scratchpad-title-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="scratchpad-icon" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                <span class="scratchpad-heading">Kurznotiz</span>
               </span>
+              <div class="scratchpad-actions">
+                <span class="scratchpad-saved" id="scratchpad-status">Gespeichert</span>
+                <button type="button" class="scratchpad-save-btn" id="scratchpad-done-btn" hidden>Fertig ✓</button>
+                <button type="button" id="scratchpad-open-notizen" class="scratchpad-link" title="Notizen direkt im Board öffnen">→ Notizen</button>
+              </div>
+            </div>
+            <div class="scratchpad-left-controls">
               <button type="button" class="scratchpad-mic-btn" id="scratchpad-mic-btn" title="Kurznotiz per Sprache diktieren" aria-label="Kurznotiz per Sprache diktieren">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
@@ -185,11 +193,6 @@
                   <span class="memo-cat-dot"></span> privat
                 </button>
               </div>
-            </div>
-            <div class="scratchpad-actions">
-              <span class="scratchpad-saved" id="scratchpad-status">Gespeichert</span>
-              <button type="button" class="scratchpad-save-btn" id="scratchpad-done-btn" hidden>Fertig ✓</button>
-              <button type="button" id="scratchpad-open-notizen" class="scratchpad-link" title="Remembers direkt im Board öffnen">→ Remembers</button>
             </div>
           </div>
           <textarea id="quick-scratchpad" class="scratchpad-input" rows="1" placeholder="Kurznotiz hier eintragen"></textarea>
@@ -231,7 +234,7 @@
 
     <!-- App Footer with Version & Build Info -->
     <footer class="dashboard-footer">
-      <span>Board · <strong id="footer-version">Version 3.0.1</strong></span>
+      <span>Board · <strong id="footer-version">Version 3.0.2</strong></span>
       <span>·</span>
       <span id="footer-date">Stand 01.12.2026</span>
       <span>·</span>
@@ -482,7 +485,7 @@
   <!-- Toast Notification -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/app.js?v=47"></script>
-  <script src="js/lage.js?v=47"></script>
+  <script src="js/app.js?v=48"></script>
+  <script src="js/lage.js?v=48"></script>
 </body>
 </html>

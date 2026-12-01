@@ -1,5 +1,5 @@
 {
-  "version": "3.0.1",
+  "version": "3.0.2",
   "date": "2026-12-01",
-  "notes": "Lage-Kachel am iPhone klappt per Tipp direkt auf die Kachel wieder ein (ohne Schließen-Button)"
+  "notes": "Kurznotiz-Kachel mit klarer Überschrift „Kurznotiz“ und einheitlichem Link „→ Notizen“"
 }
