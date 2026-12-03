@@ -372,16 +372,18 @@
     return `
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
       :root {
-        --bg-1: #14080d;
-        --bg-2: #090b10;
-        --panel: rgba(255, 255, 255, 0.045);
-        --panel-border: rgba(255, 255, 255, 0.10);
-        --crimson: #ff2a5c;
-        --crimson-soft: rgba(255, 42, 92, 0.18);
-        --crimson-border: rgba(255, 42, 92, 0.45);
-        --amber: #f5b82e;
-        --text: #f8fafc;
-        --muted: #94a3b8;
+        --bg-1: #faf9f5;
+        --bg-2: #f1efe8;
+        --panel: #ffffff;
+        --panel-border: #e2dfd5;
+        --stone: #e7e5dd;
+        --stone-border: #d4d1c5;
+        --clock-red: #dc2626;
+        --sec-green: #16a34a;
+        --silver-border: #94a3b8;
+        --silver-digits: #475569;
+        --text: #18181b;
+        --muted: #71717a;
         --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
         --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
         --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -390,10 +392,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background:
-          radial-gradient(circle at 18% 0%, rgba(255, 42, 92, 0.22), transparent 52%),
-          radial-gradient(circle at 88% 100%, rgba(59, 130, 246, 0.14), transparent 55%),
-          linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 60%, #0d060a 100%);
+        background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
         color: var(--text);
         font-family: var(--font-sans);
         -webkit-font-smoothing: antialiased;
@@ -424,30 +423,25 @@
         overflow: hidden;
       }
       .stadion-led {
-        width: 8px;
-        height: 8px;
+        width: 9px;
+        height: 9px;
         border-radius: 50%;
-        background: rgba(148, 163, 184, 0.45);
+        background: #d6d3c8;
         flex-shrink: 0;
         transition: all 0.2s ease;
       }
       .stadion-root.is-running .stadion-led {
-        background: var(--crimson);
-        box-shadow: 0 0 10px var(--crimson);
-        animation: pulseLed 1s ease-in-out infinite;
+        background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 55%, #94a3b8 100%);
+        border: 1px solid #64748b;
+        box-shadow: 0 0 8px rgba(148, 163, 184, 0.85);
       }
       .stadion-root.is-paused .stadion-led {
-        background: var(--amber);
-        box-shadow: 0 0 8px rgba(245, 184, 46, 0.7);
-      }
-      @keyframes pulseLed {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.35; transform: scale(0.75); }
+        background: #a8a29e;
       }
       .stadion-date {
         font-size: 0.78rem;
         font-weight: 600;
-        color: #cbd5e1;
+        color: #3f3f46;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -460,9 +454,9 @@
         font-family: var(--font-mono);
         font-size: 0.66rem;
         font-weight: 600;
-        color: rgba(147, 184, 232, 0.88);
-        border: 1px solid rgba(96, 150, 220, 0.24);
-        background: rgba(59, 130, 246, 0.10);
+        color: #3f3f46;
+        border: 1px solid var(--stone-border);
+        background: var(--stone);
         white-space: nowrap;
         flex-shrink: 0;
       }
@@ -471,11 +465,11 @@
         font-family: var(--font-mono);
         font-size: 0.78rem;
         font-weight: 700;
-        color: #ffffff;
+        color: var(--clock-red);
         padding: 2px 8px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: #ffffff;
+        border: 1px solid var(--stone-border);
         font-variant-numeric: tabular-nums;
       }
       .stadion-top-actions {
@@ -490,9 +484,9 @@
         gap: 4px;
         padding: 3.5px 9px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.07);
-        color: #e2e8f0;
+        border: 1px solid var(--stone-border);
+        background: var(--stone);
+        color: #27272a;
         font-family: var(--font-sans);
         font-size: 0.69rem;
         font-weight: 600;
@@ -501,14 +495,14 @@
         white-space: nowrap;
       }
       .top-btn:hover {
-        background: rgba(255, 42, 92, 0.22);
-        border-color: rgba(255, 42, 92, 0.55);
-        color: #ffffff;
+        background: #e2e8f0;
+        border-color: var(--silver-border);
+        color: #18181b;
       }
       .top-btn.is-active {
-        background: rgba(255, 42, 92, 0.26);
-        border-color: rgba(255, 42, 92, 0.65);
-        color: #fff1f2;
+        background: linear-gradient(180deg, #eef1f5 0%, #d8dee7 100%);
+        border-color: var(--silver-border);
+        color: #18181b;
       }
       .top-btn svg {
         width: 12px;
@@ -530,8 +524,8 @@
         align-items: baseline;
         justify-content: center;
         gap: 4px;
-        padding: 6px 12px;
-        border-radius: 14px;
+        padding: 6px 14px;
+        border-radius: 13px;
         background: var(--panel);
         border: 1px solid var(--panel-border);
         min-width: 0;
@@ -542,14 +536,14 @@
         font-weight: 800;
         letter-spacing: -0.03em;
         line-height: 0.96;
-        color: #ffffff;
+        color: var(--clock-red);
         font-variant-numeric: tabular-nums;
       }
       .clock-sec {
         font-family: var(--font-mono);
         font-size: clamp(1rem, 3.6vw, 1.45rem);
         font-weight: 700;
-        color: var(--crimson);
+        color: var(--sec-green);
         font-variant-numeric: tabular-nums;
       }
       .chrono-panel {
@@ -560,19 +554,21 @@
         justify-content: center;
         gap: 7px;
         padding: 8px 11px;
-        border-radius: 14px;
-        background: rgba(255, 42, 92, 0.08);
-        border: 1px solid rgba(255, 42, 92, 0.28);
+        border-radius: 13px;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
         min-width: 0;
       }
       .stadion-root.is-running .chrono-panel {
-        background: linear-gradient(145deg, rgba(255, 42, 92, 0.18), rgba(153, 27, 27, 0.12));
-        border-color: rgba(255, 42, 92, 0.62);
-        box-shadow: 0 0 22px -6px rgba(255, 42, 92, 0.42);
+        background:
+          repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0px, rgba(255,255,255,0.22) 1px, transparent 1px, transparent 5px),
+          linear-gradient(180deg, #eef1f5 0%, #d8dee7 52%, #e6ebf1 100%);
+        border: 1.5px solid var(--silver-border);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
       }
       .stadion-root.is-paused .chrono-panel {
-        background: rgba(245, 184, 46, 0.10);
-        border-color: rgba(245, 184, 46, 0.46);
+        background: #f5f5f4;
+        border-color: #a8a29e;
       }
       .chrono-readout-row {
         display: flex;
@@ -586,27 +582,30 @@
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: #fda4af;
+        color: var(--muted);
       }
-      .stadion-root.is-paused .chrono-tag { color: #fde68a; }
+      .stadion-root.is-running .chrono-tag { color: #475569; }
       .chrono-digits {
         font-family: var(--font-mono);
         font-size: clamp(1.25rem, 4.6vw, 1.85rem);
         font-weight: 700;
-        color: #fff1f2;
+        color: #3f3f46;
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.02em;
         line-height: 1.05;
       }
+      .stadion-root.is-running .chrono-digits {
+        color: var(--silver-digits);
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+      }
       .chrono-lap-line {
         font-family: var(--font-mono);
         font-size: 0.68rem;
-        color: #fda4af;
+        color: #475569;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        opacity: 0.9;
       }
       .chrono-lap-line[hidden] { display: none; }
       .chrono-controls {
@@ -617,10 +616,10 @@
       .ctrl-btn {
         flex: 1;
         padding: 6px 10px;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.08);
-        color: #f8fafc;
+        border-radius: 9px;
+        border: 1px solid var(--stone-border);
+        background: var(--stone);
+        color: #27272a;
         font-family: var(--font-sans);
         font-size: 0.74rem;
         font-weight: 700;
@@ -629,23 +628,23 @@
         white-space: nowrap;
       }
       .ctrl-btn:active:not(:disabled) { transform: scale(0.96); }
-      .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+      .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
       .ctrl-btn-primary {
-        background: linear-gradient(135deg, #ff2a5c, #dc2626);
-        border-color: rgba(255, 133, 162, 0.55);
-        color: #ffffff;
-        box-shadow: 0 4px 14px -4px rgba(255, 42, 92, 0.55);
+        background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 55%, #b6c2d1 100%);
+        border-color: var(--silver-border);
+        color: #18181b;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
       }
-      .ctrl-btn-primary:hover { filter: brightness(1.08); }
+      .ctrl-btn-primary:hover { filter: brightness(0.97); }
       .ctrl-btn-primary.is-stop {
-        background: linear-gradient(135deg, #f59e0b, #d97706);
-        border-color: rgba(253, 230, 138, 0.55);
-        color: #1c1003;
-        box-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.5);
+        background: linear-gradient(180deg, #3f3f46 0%, #18181b 100%);
+        border-color: #52525b;
+        color: #faf9f5;
+        box-shadow: none;
       }
       .ctrl-btn-secondary:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.15);
-        border-color: rgba(255, 255, 255, 0.28);
+        background: #dcdad0;
+        border-color: #b8b5a7;
       }
 
       /* ---- STADIUM MODE (GROSSE ZIFFERN) ---- */
@@ -667,23 +666,20 @@
         align-items: baseline;
         justify-content: center;
         padding: 10px 16px;
-        border-radius: 18px;
-        background: linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.025));
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+        border-radius: 15px;
+        background: #ffffff;
       }
       .stadion-root[data-mode="stadium"] .clock-hm {
         font-size: clamp(3.3rem, min(17vw, 31vh), 10.5rem);
         letter-spacing: -0.035em;
-        text-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
       }
       .stadion-root[data-mode="stadium"] .clock-sec {
         font-size: clamp(1.55rem, min(7.6vw, 14vh), 4.6rem);
-        text-shadow: 0 0 20px rgba(255, 42, 92, 0.45);
       }
       .stadion-root[data-mode="stadium"] .chrono-panel {
         flex: 1;
         padding: 11px 16px 12px;
-        border-radius: 18px;
+        border-radius: 15px;
         gap: 9px;
       }
       .stadion-root[data-mode="stadium"] .chrono-readout-row {
@@ -695,7 +691,6 @@
       .stadion-root[data-mode="stadium"] .chrono-digits {
         font-size: clamp(2.2rem, min(11vw, 19vh), 6.8rem);
         letter-spacing: -0.02em;
-        text-shadow: 0 0 24px rgba(255, 42, 92, 0.25);
       }
       .stadion-root[data-mode="stadium"] .chrono-controls {
         gap: 8px;
@@ -703,7 +698,7 @@
       .stadion-root[data-mode="stadium"] .ctrl-btn {
         padding: 8px 14px;
         font-size: 0.84rem;
-        border-radius: 12px;
+        border-radius: 11px;
       }
 
       /* Stadium Focus: NUR UHR */
@@ -1052,36 +1047,56 @@
     const { chrono } = snap;
     const isStadium = state.mode === 'stadium';
 
-    /* Background Carbon-Crimson gradient */
-    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    bgGrad.addColorStop(0, '#17090f');
-    bgGrad.addColorStop(0.55, '#090b10');
-    bgGrad.addColorStop(1, '#12070c');
+    /* Braun / Dieter Rams Studio Background (Alabaster Off-White) */
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#faf9f5');
+    bgGrad.addColorStop(1, '#f1efe8');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    const glow1 = ctx.createRadialGradient(W * 0.2, 0, 10, W * 0.2, 0, W * 0.6);
-    glow1.addColorStop(0, chrono.running ? 'rgba(255, 42, 92, 0.30)' : 'rgba(255, 42, 92, 0.18)');
-    glow1.addColorStop(1, 'rgba(255, 42, 92, 0)');
-    ctx.fillStyle = glow1;
-    ctx.fillRect(0, 0, W, H);
-
-    /* Outer scoreboard bezel */
+    /* Outer studio bezel */
     drawRoundRect(ctx, 14, 14, W - 28, H - 28, 28);
-    ctx.strokeStyle = chrono.running ? 'rgba(255, 42, 92, 0.62)' : 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = chrono.running ? '#94a3b8' : '#d6d3c8';
+    ctx.lineWidth = 3;
     ctx.stroke();
+
+    /* Helper for Brushed Light Silver Stopwatch Fill */
+    const fillSilverPanel = (x, y, w, h, r) => {
+      drawRoundRect(ctx, x, y, w, h, r);
+      if (chrono.running) {
+        const sg = ctx.createLinearGradient(0, y, 0, y + h);
+        sg.addColorStop(0, '#eef1f5');
+        sg.addColorStop(0.52, '#d8dee7');
+        sg.addColorStop(1, '#e6ebf1');
+        ctx.fillStyle = sg;
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = chrono.elapsedMs > 0 ? '#f5f5f4' : '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = chrono.elapsedMs > 0 ? '#a8a29e' : '#e2dfd5';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    };
 
     /* Top Status Bar */
     const topY = 44;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(46, topY + 14, 7, 0, Math.PI * 2);
-    ctx.fillStyle = chrono.running ? '#ff2a5c' : (chrono.elapsedMs > 0 ? '#f5b82e' : 'rgba(148,163,184,0.5)');
+    ctx.arc(46, topY + 14, 8, 0, Math.PI * 2);
+    ctx.fillStyle = chrono.running ? '#cbd5e1' : (chrono.elapsedMs > 0 ? '#a8a29e' : '#d6d3c8');
     ctx.fill();
+    if (chrono.running) {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
     ctx.restore();
 
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#3f3f46';
     ctx.font = '700 26px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -1092,14 +1107,14 @@
     ctx.font = '600 21px "JetBrains Mono", ui-monospace, Menlo, monospace';
     const tzW = Math.ceil(ctx.measureText(snap.tz).width) + 30;
     rightX -= tzW;
-    drawPill(ctx, rightX, topY - 4, snap.tz, { padX: 15, h: 36 });
+    drawPill(ctx, rightX, topY - 4, snap.tz, { padX: 15, h: 36, bg: '#e7e5dd', border: '#d4d1c5', color: '#3f3f46' });
 
     const kwW = Math.ceil(ctx.measureText(snap.kw).width) + 30;
     rightX -= kwW + 10;
-    drawPill(ctx, rightX, topY - 4, snap.kw, { padX: 15, h: 36 });
+    drawPill(ctx, rightX, topY - 4, snap.kw, { padX: 15, h: 36, bg: '#e7e5dd', border: '#d4d1c5', color: '#3f3f46' });
 
     /* Subtle divider */
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.strokeStyle = '#e2dfd5';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(36, 94);
@@ -1107,11 +1122,11 @@
     ctx.stroke();
 
     if (!isStadium) {
-      /* COMPACT CANVAS VIEW: Balanced Clock + Stopwatch card */
+      /* COMPACT CANVAS VIEW: White Clock (Red/Green) + Brushed Light Silver Stopwatch */
       drawRoundRect(ctx, 36, 118, W - 72, 186, 22);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.fillStyle = '#ffffff';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+      ctx.strokeStyle = '#e2dfd5';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
@@ -1124,27 +1139,18 @@
       const startX = (W - (hmW + secW + 10)) / 2;
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#dc2626';
       ctx.font = '800 132px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.fillText(snap.hm, startX, 254);
 
-      ctx.fillStyle = '#ff2a5c';
+      ctx.fillStyle = '#16a34a';
       ctx.font = '700 62px "JetBrains Mono", ui-monospace, Menlo, monospace';
       ctx.fillText(snap.sec, startX + hmW + 10, 252);
 
       /* Stopwatch Bar */
-      drawRoundRect(ctx, 36, 326, W - 72, 136, 22);
-      ctx.fillStyle = chrono.running
-        ? 'rgba(255, 42, 92, 0.18)'
-        : (chrono.elapsedMs > 0 ? 'rgba(245, 184, 46, 0.13)' : 'rgba(255, 42, 92, 0.08)');
-      ctx.fill();
-      ctx.strokeStyle = chrono.running
-        ? 'rgba(255, 42, 92, 0.72)'
-        : (chrono.elapsedMs > 0 ? 'rgba(245, 184, 46, 0.55)' : 'rgba(255, 42, 92, 0.30)');
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      fillSilverPanel(36, 326, W - 72, 136, 22);
 
-      ctx.fillStyle = chrono.elapsedMs > 0 && !chrono.running ? '#fde68a' : '#fda4af';
+      ctx.fillStyle = chrono.running ? '#475569' : '#71717a';
       ctx.font = '700 22px "JetBrains Mono", ui-monospace, Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -1153,7 +1159,7 @@
         : (chrono.elapsedMs > 0 ? 'STOPPUHR PAUSIERT' : 'STOPPUHR BEREIT');
       ctx.fillText(statusText, 64, 362);
 
-      ctx.fillStyle = '#fff1f2';
+      ctx.fillStyle = chrono.running ? '#475569' : '#3f3f46';
       ctx.font = '700 66px "JetBrains Mono", ui-monospace, Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.fillText(chrono.formatted, 62, 422);
@@ -1161,116 +1167,123 @@
       if (chrono.laps.length > 0) {
         const last = chrono.laps[chrono.laps.length - 1];
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#fda4af';
+        ctx.fillStyle = '#475569';
         ctx.font = '600 24px "JetBrains Mono", ui-monospace, Menlo, monospace';
         ctx.fillText(`Letzte #${last.num}: ${window.BoardChrono ? window.BoardChrono.format(last.split) : ''}`, W - 64, 422);
       }
     } else if (state.focus === 'clock') {
-      /* STADIUM FOCUS: HUGE CLOCK */
+      /* STADIUM FOCUS: HUGE RED/GREEN CLOCK */
+      drawRoundRect(ctx, 36, 114, W - 72, 282, 24);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#e2dfd5';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
       ctx.textBaseline = 'alphabetic';
-      ctx.font = '800 232px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = '800 218px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
       const hmW = ctx.measureText(snap.hm).width;
-      ctx.font = '700 104px "JetBrains Mono", ui-monospace, Menlo, monospace';
+      ctx.font = '700 98px "JetBrains Mono", ui-monospace, Menlo, monospace';
       const secW = ctx.measureText(snap.sec).width;
       const startX = (W - (hmW + secW + 14)) / 2;
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 232px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(snap.hm, startX, 364);
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '800 218px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(snap.hm, startX, 326);
 
-      ctx.fillStyle = '#ff2a5c';
-      ctx.font = '700 104px "JetBrains Mono", ui-monospace, Menlo, monospace';
-      ctx.fillText(snap.sec, startX + hmW + 14, 360);
+      ctx.fillStyle = '#16a34a';
+      ctx.font = '700 98px "JetBrains Mono", ui-monospace, Menlo, monospace';
+      ctx.fillText(snap.sec, startX + hmW + 14, 322);
 
-      /* Slim Stopwatch pill at bottom */
+      /* Slim Silver Stopwatch pill at bottom */
       const pillText = chrono.running
         ? `● STOPPUHR ${chrono.formatted}`
         : (chrono.elapsedMs > 0 ? `PAUSE ${chrono.formatted}` : `STOPPUHR ${chrono.formatted}`);
       ctx.font = '700 26px "JetBrains Mono", ui-monospace, Menlo, monospace';
       const pw = Math.ceil(ctx.measureText(pillText).width) + 44;
-      drawPill(ctx, (W - pw) / 2, 412, pillText, {
+      drawPill(ctx, (W - pw) / 2, 416, pillText, {
         font: '700 26px "JetBrains Mono", ui-monospace, Menlo, monospace',
-        bg: chrono.running ? 'rgba(255, 42, 92, 0.24)' : 'rgba(255, 255, 255, 0.07)',
-        border: chrono.running ? 'rgba(255, 42, 92, 0.72)' : 'rgba(255, 255, 255, 0.16)',
-        color: '#fff1f2',
+        bg: chrono.running ? '#dde3ec' : '#ffffff',
+        border: chrono.running ? '#94a3b8' : '#d4d1c5',
+        color: '#475569',
         padX: 22,
         h: 52
       });
     } else if (state.focus === 'chrono') {
-      /* STADIUM FOCUS: HUGE STOPWATCH */
+      /* STADIUM FOCUS: HUGE BRUSHED LIGHT SILVER STOPWATCH */
+      fillSilverPanel(36, 114, W - 72, 368, 24);
+
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = chrono.running ? '#ff4d79' : (chrono.elapsedMs > 0 ? '#fde68a' : '#fda4af');
-      ctx.font = '700 26px "JetBrains Mono", ui-monospace, Menlo, monospace';
+      ctx.fillStyle = '#475569';
+      ctx.font = '700 25px "JetBrains Mono", ui-monospace, Menlo, monospace';
       const label = chrono.running
         ? `STOPPUHR LÄUFT · RUNDE ${chrono.laps.length + 1} · UHR ${snap.hm}${snap.sec}`
         : `STOPPUHR · UHR ${snap.hm}${snap.sec}`;
-      ctx.fillText(label, W / 2, 148);
+      ctx.fillText(label, W / 2, 160);
 
-      const digSize = chrono.formatted.length > 8 ? 136 : 162;
-      ctx.fillStyle = '#ffffff';
+      const digSize = chrono.formatted.length > 8 ? 132 : 158;
+      ctx.fillStyle = chrono.running ? '#475569' : '#3f3f46';
       ctx.font = `700 ${digSize}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
-      ctx.fillText(chrono.formatted, W / 2, 304);
+      ctx.fillText(chrono.formatted, W / 2, 306);
 
       if (chrono.running || chrono.laps.length > 0) {
         const subText = chrono.running
           ? `Aktuelle Runde ${chrono.laps.length + 1}: ${chrono.lapFormatted}`
           : `Letzte Runde #${chrono.laps[chrono.laps.length - 1].num}: ${window.BoardChrono.format(chrono.laps[chrono.laps.length - 1].split)}`;
-        ctx.fillStyle = '#fda4af';
-        ctx.font = '600 28px "JetBrains Mono", ui-monospace, Menlo, monospace';
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 26px "JetBrains Mono", ui-monospace, Menlo, monospace';
         ctx.fillText(subText, W / 2, 430);
       }
     } else {
-      /* STADIUM BOTH: HUGE CLOCK + HUGE STOPWATCH */
+      /* STADIUM BOTH: HUGE RED/GREEN CLOCK + HUGE BRUSHED SILVER STOPWATCH */
+      drawRoundRect(ctx, 36, 112, W - 72, 184, 24);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#e2dfd5';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
       ctx.textBaseline = 'alphabetic';
-      ctx.font = '800 176px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = '800 162px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
       const hmW = ctx.measureText(snap.hm).width;
-      ctx.font = '700 80px "JetBrains Mono", ui-monospace, Menlo, monospace';
+      ctx.font = '700 74px "JetBrains Mono", ui-monospace, Menlo, monospace';
       const secW = ctx.measureText(snap.sec).width;
       const startX = (W - (hmW + secW + 12)) / 2;
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 176px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(snap.hm, startX, 272);
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '800 162px "Outfit", -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(snap.hm, startX, 260);
 
-      ctx.fillStyle = '#ff2a5c';
-      ctx.font = '700 80px "JetBrains Mono", ui-monospace, Menlo, monospace';
-      ctx.fillText(snap.sec, startX + hmW + 12, 268);
+      ctx.fillStyle = '#16a34a';
+      ctx.font = '700 74px "JetBrains Mono", ui-monospace, Menlo, monospace';
+      ctx.fillText(snap.sec, startX + hmW + 12, 256);
 
-      /* Huge Stopwatch LED panel */
-      drawRoundRect(ctx, 36, 314, W - 72, 162, 24);
-      ctx.fillStyle = chrono.running
-        ? 'rgba(255, 42, 92, 0.22)'
-        : (chrono.elapsedMs > 0 ? 'rgba(245, 184, 46, 0.14)' : 'rgba(255, 42, 92, 0.09)');
-      ctx.fill();
-      ctx.strokeStyle = chrono.running
-        ? 'rgba(255, 42, 92, 0.78)'
-        : (chrono.elapsedMs > 0 ? 'rgba(245, 184, 46, 0.56)' : 'rgba(255, 42, 92, 0.34)');
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+      /* Huge Brushed Silver Stopwatch panel */
+      fillSilverPanel(36, 314, W - 72, 162, 24);
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = chrono.running ? '#fda4af' : (chrono.elapsedMs > 0 ? '#fde68a' : '#fda4af');
+      ctx.fillStyle = chrono.running ? '#475569' : '#71717a';
       ctx.font = '700 22px "JetBrains Mono", ui-monospace, Menlo, monospace';
       const subLabel = chrono.running
         ? `STOPPUHR LÄUFT · RUNDE ${chrono.laps.length + 1} (${chrono.lapFormatted})`
         : (chrono.elapsedMs > 0 ? 'STOPPUHR PAUSIERT' : 'STOPPUHR · PLAY/PAUSE = START/STOP');
       ctx.fillText(subLabel, W / 2, 348);
 
-      ctx.fillStyle = '#fff1f2';
-      ctx.font = '700 96px "JetBrains Mono", ui-monospace, Menlo, monospace';
+      ctx.fillStyle = chrono.running ? '#475569' : '#3f3f46';
+      ctx.font = '700 94px "JetBrains Mono", ui-monospace, Menlo, monospace';
       ctx.fillText(chrono.formatted, W / 2, 424);
     }
 
     /* Subtle bottom hint */
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.fillStyle = '#71717a';
     ctx.font = '500 17px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText('STADIONUHR · PLAY/PAUSE = STOPPUHR START/STOP', W / 2, H - 26);
+    ctx.fillText('STADIONUHR · BRAUN STUDIO · PLAY/PAUSE = STOPPUHR', W / 2, H - 26);
   }
 
   function ensureCanvasVideoElements() {

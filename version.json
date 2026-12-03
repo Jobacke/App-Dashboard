@@ -1,5 +1,5 @@
 {
-  "version": "3.2.3",
+  "version": "3.2.4",
   "date": "2026-12-03",
-  "notes": "Echtzeit-2-Wege-Sync zwischen Board und macOS Stadionuhr.app v1.1.0 (localhost:47821): Start, Stop, Runde & Reset bleiben sofort in beide Richtungen synchron"
+  "notes": "Stadionuhr im Braun / Dieter Rams Studio-Design (warmes Papierweiß, rote Uhrzeit, grüne Sekunden, laufende Stoppuhr in hellem Alu-Silber) für Comet-PiP & iOS-Canvas-PiP"
 }
