@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.2.1';
+const APP_VERSION = '3.2.2';
 const APP_BUILD_DATE = '03.12.2026';
 
 const APPS = [
@@ -2642,6 +2642,9 @@ function initChronograph() {
       const lapMs = Math.max(0, elapsedMs - chrono.lastLapTotal);
       return {
         running: chrono.running,
+        elapsed: chrono.elapsed,
+        startEpoch: chrono.startEpoch,
+        lastLapTotal: chrono.lastLapTotal,
         elapsedMs,
         lapMs,
         laps: chrono.laps,

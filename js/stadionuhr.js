@@ -93,6 +93,44 @@
     return { now, hh, mm, ss, hm: `${hh}:${mm}`, sec: `:${ss}`, dateLong, dateShort, kw, tz, chrono };
   }
 
+  function isMacDesktop() {
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return !isIOS && (/Macintosh|Mac OS X/i.test(ua) || navigator.platform === 'MacIntel');
+  }
+
+  function buildMacStadionuhrUrl() {
+    const params = new URLSearchParams();
+    params.set('mode', state.mode);
+    params.set('focus', state.focus);
+    if (window.BoardChrono) {
+      const c = window.BoardChrono.getState();
+      params.set('running', c.running ? '1' : '0');
+      params.set('elapsed', String(Math.round(c.elapsed || 0)));
+      params.set('startEpoch', String(Math.round(c.startEpoch || 0)));
+      params.set('lastLapTotal', String(Math.round(c.lastLapTotal || 0)));
+      if (Array.isArray(c.laps) && c.laps.length > 0) {
+        try {
+          const json = JSON.stringify(c.laps);
+          const b64 = btoa(unescape(encodeURIComponent(json)));
+          params.set('laps', b64);
+        } catch (e) {}
+      }
+    }
+    return `stadionuhr://open?${params.toString()}`;
+  }
+
+  function launchMacStadionuhrApp() {
+    const url = buildMacStadionuhrUrl();
+    const a = document.createElement('a');
+    a.href = url;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 200);
+    toast('Stadionuhr-App gestartet · schwebt unabhängig vom Board');
+  }
+
   function toast(msg) {
     if (typeof window.showToast === 'function') window.showToast(msg);
   }
@@ -637,6 +675,7 @@
             <span class="stadion-clock-mini" id="pip-clock-mini">00:00:00</span>
           </div>
           <div class="stadion-top-actions">
+            ${isMacDesktop() ? '<button type="button" class="top-btn" id="pip-mac-btn" title="In native macOS Stadionuhr-App übergeben (schwebt auch über Vollbild & ohne Browser)">Mac-App</button>' : ''}
             <button type="button" class="top-btn" id="pip-focus-btn" title="Anzeige-Fokus wechseln (F)">Beide</button>
             <button type="button" class="top-btn" id="pip-size-btn" title="Zwischen Kompakt & Großen Ziffern umschalten (G)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
@@ -697,6 +736,10 @@
     state.pipEls.resetBtn.addEventListener('click', () => window.BoardChrono?.reset());
     state.pipEls.sizeBtn.addEventListener('click', () => toggleMode());
     state.pipEls.focusBtn.addEventListener('click', () => cycleFocus());
+    doc.getElementById('pip-mac-btn')?.addEventListener('click', () => {
+      launchMacStadionuhrApp();
+      closeStadionuhr();
+    });
 
     targetWin.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
@@ -1446,23 +1489,34 @@
   }
 
   function openStadionuhr() {
-    /* 1. Best experience: Interactive Document Picture-in-Picture (Comet, Chrome, Edge, Arc) */
     const hasDocPip =
       !state.docPipDisabled &&
       'documentPictureInPicture' in window &&
       typeof window.documentPictureInPicture.requestWindow === 'function';
 
+    /* 1. macOS Safari / Board.app (no Document PiP): Launch native macOS Stadionuhr.app
+          -> true Always-on-Top over all apps & Fullscreen, never freezes when minimizing Safari! */
+    if (isMacDesktop() && !hasDocPip) {
+      launchMacStadionuhrApp();
+      return;
+    }
+
+    /* 2. Comet / Chrome / Edge / Arc: Interactive Document Picture-in-Picture
+          (plus 1-click Mac-App handoff button inside the floating bar) */
     if (hasDocPip) {
       openDocumentPipSync().catch((err) => {
         console.warn('Document PiP fehlgeschlagen, wechsle auf Alternative:', err);
         state.docPipDisabled = true;
-        primeVideoPip();
-        openPopupFallback();
+        if (isMacDesktop()) {
+          launchMacStadionuhrApp();
+        } else {
+          openPopupFallback();
+        }
       });
       return;
     }
 
-    /* 2. Safari (macOS & iOS): Synchronous Native Video Picture-in-Picture via Live Canvas */
+    /* 3. iPhone / iPad (iOS Safari): Native Video Picture-in-Picture via Live Canvas */
     openVideoPip();
   }
 
@@ -1483,24 +1537,25 @@
     const modalBtn = document.getElementById('chrono-pip-btn');
     const modalSizeBtn = document.getElementById('chrono-pip-size-btn');
 
-    /* Pre-warm Safari Video-PiP stream before the actual click so PiP opens synchronously on 1st click */
+    /* Pre-warm Video-PiP stream only on iOS (macOS Safari uses native Stadionuhr.app directly) */
     const hasDocPip =
       'documentPictureInPicture' in window &&
       typeof window.documentPictureInPicture.requestWindow === 'function';
+    const needsVideoPipWarmup = !isMacDesktop() && !hasDocPip;
     const warmIfNeeded = () => {
-      if (!state.active && (!hasDocPip || state.docPipDisabled)) {
+      if (!state.active && needsVideoPipWarmup) {
         primeVideoPip();
       }
     };
-    if (!hasDocPip) {
+    if (needsVideoPipWarmup) {
       setTimeout(warmIfNeeded, 350);
+      [clockCard, clockBtn, modalBtn].forEach((el) => {
+        if (!el) return;
+        el.addEventListener('pointerenter', warmIfNeeded, { passive: true });
+        el.addEventListener('pointerdown', warmIfNeeded, { passive: true });
+        el.addEventListener('touchstart', warmIfNeeded, { passive: true });
+      });
     }
-    [clockCard, clockBtn, modalBtn].forEach((el) => {
-      if (!el) return;
-      el.addEventListener('pointerenter', warmIfNeeded, { passive: true });
-      el.addEventListener('pointerdown', warmIfNeeded, { passive: true });
-      el.addEventListener('touchstart', warmIfNeeded, { passive: true });
-    });
 
     clockBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
