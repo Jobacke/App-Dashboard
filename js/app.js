@@ -2,8 +2,8 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.1.0';
-const APP_BUILD_DATE = '01.12.2026';
+const APP_VERSION = '3.1.1';
+const APP_BUILD_DATE = '03.12.2026';
 
 const APPS = [
   {
@@ -172,6 +172,26 @@ const APPS = [
       { label: '🔧 Service & HU/AU', url: 'https://tagebuch.vjbackhaus.de/service' }
     ],
     keywords: 'mopped moppedtagebuch motorrad touren tanken wartung service hu au tüv kilometerstand bike'
+  },
+  {
+    id: 'atlas',
+    title: 'Projekt-Atlas',
+    domain: 'atlas.vjbackhaus.de',
+    url: 'https://atlas.vjbackhaus.de/',
+    icon: 'icons/atlas.svg',
+    category: 'alltag',
+    categoryLabel: 'Alltag · Landkarte',
+    accent: '#a78bfa',
+    glow: 'rgba(167, 139, 250, 0.24)',
+    border: 'rgba(167, 139, 250, 0.48)',
+    contrast: 'light',
+    bentoWide: false,
+    description: 'Interaktive Dark-Cockpit Informations-Landkarte für alle Web-Apps, Mac-Hintergrunddienste, Apple-Kurzbefehle und neue Projekt-Ideen.',
+    telemetry: '30 Bausteine · 44 Kurzbefehle · Whiteboard',
+    quickActions: [
+      { label: '🗺️ Whiteboard', url: 'https://atlas.vjbackhaus.de/' }
+    ],
+    keywords: 'atlas projekt-atlas landkarte whiteboard übersicht kurzbefehle automations dienste brücken ideen ökosystem'
   }
 ];
 
@@ -199,8 +219,8 @@ function loadVisibleApps() {
   try {
     const saved = JSON.parse(localStorage.getItem('dashboard_visible_apps') || 'null');
     // Apps, die seit dem letzten Speichern neu dazugekommen sind, werden automatisch eingeblendet
-    const BEKANNT_VOR_SIMULATOR = DEFAULT_ORDER.filter((id) => id !== 'simulator');
-    const bekannt = JSON.parse(localStorage.getItem('dashboard_known_apps') || 'null') || BEKANNT_VOR_SIMULATOR;
+    const BEKANNT_VOR_NEU = DEFAULT_ORDER.filter((id) => id !== 'simulator' && id !== 'atlas');
+    const bekannt = JSON.parse(localStorage.getItem('dashboard_known_apps') || 'null') || BEKANNT_VOR_NEU;
     localStorage.setItem('dashboard_known_apps', JSON.stringify(DEFAULT_ORDER));
     if (Array.isArray(saved)) {
       const valid = saved.filter((id) => DEFAULT_ORDER.includes(id));

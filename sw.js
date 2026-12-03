@@ -1,4 +1,4 @@
-const CACHE_NAME = 'app-dashboard-v3.1.0';
+const CACHE_NAME = 'app-dashboard-v3.1.1';
 const ASSETS = [
   './',
   './index.html',
@@ -20,7 +20,8 @@ const ASSETS = [
   './icons/zna-navi.png',
   './icons/analytics.png',
   './icons/wissen.png',
-  './icons/simulator.png'
+  './icons/simulator.png',
+  './icons/atlas.svg'
 ];
 
 self.addEventListener('install', (event) => {

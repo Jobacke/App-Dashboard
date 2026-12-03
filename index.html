@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" id="viewport-meta" />
   <title>Board</title>
-  <meta name="description" content="Zentrales Command-Center für Notizen, Schichttagebuch, Mopped, Gesundheit, ZNA-Navi, Analytics und Wissen." />
+  <meta name="description" content="Zentrales Command-Center für Notizen, Schichttagebuch, Mopped, Gesundheit, ZNA-Navi, Analytics, Wissen und Projekt-Atlas." />
   <meta name="theme-color" content="#090b10" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Board" />
-  <link rel="manifest" href="manifest.webmanifest?v=49" />
+  <link rel="manifest" href="manifest.webmanifest?v=50" />
   <link rel="icon" type="image/svg+xml" href="icons/dashboard.svg" />
   <link rel="alternate icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -18,8 +18,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=49" />
-  <link rel="stylesheet" href="css/lage.css?v=49" />
+  <link rel="stylesheet" href="css/style.css?v=50" />
+  <link rel="stylesheet" href="css/lage.css?v=50" />
   <script>
     try {
       const savedTheme = localStorage.getItem('dashboard_theme') || 'dark';
@@ -48,7 +48,7 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <span class="brand-title">Board</span>
-            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">Version 3.1.0</span>
+            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">Version 3.1.1</span>
           </div>
           <span class="brand-subtitle">vjbackhaus.de Ecosystem</span>
         </div>
@@ -88,7 +88,7 @@
       <div class="top-actions">
         <button type="button" class="status-pill" id="ping-all-btn" title="Live-Erreichbarkeit aller Apps prüfen">
           <span class="status-dot online" id="global-status-dot"></span>
-          <span class="status-label" id="global-status-text">8 Apps Online</span>
+          <span class="status-label" id="global-status-text">9 Apps Online</span>
         </button>
 
         <div class="segmented-control" role="group" aria-label="Öffnungsmodus">
@@ -111,7 +111,7 @@
               <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
               <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
             </svg>
-            <span class="filter-trigger-count" id="filter-trigger-count">8/8</span>
+            <span class="filter-trigger-count" id="filter-trigger-count">9/9</span>
           </button>
 
           <div class="filter-popover glass-panel" id="filter-popover" hidden role="dialog" aria-label="Sichtbare Apps filtern">
@@ -232,9 +232,9 @@
 
     <!-- App Footer with Version & Build Info -->
     <footer class="dashboard-footer">
-      <span>Board · <strong id="footer-version">Version 3.1.0</strong></span>
+      <span>Board · <strong id="footer-version">Version 3.1.1</strong></span>
       <span>·</span>
-      <span id="footer-date">Stand 01.12.2026</span>
+      <span id="footer-date">Stand 03.12.2026</span>
       <span>·</span>
       <button type="button" class="footer-check-btn" id="footer-update-check">Auf Update prüfen</button>
     </footer>
@@ -483,7 +483,7 @@
   <!-- Toast Notification -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/app.js?v=49"></script>
-  <script src="js/lage.js?v=49"></script>
+  <script src="js/app.js?v=50"></script>
+  <script src="js/lage.js?v=50"></script>
 </body>
 </html>
