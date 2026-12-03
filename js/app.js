@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.1.1';
+const APP_VERSION = '3.1.2';
 const APP_BUILD_DATE = '03.12.2026';
 
 const APPS = [
@@ -264,14 +264,22 @@ function saveAppOrder() {
 }
 
 function moveAppInOrder(appId, direction) {
-  const idx = state.appOrder.indexOf(appId);
-  if (idx < 0) return;
-  const targetIdx = idx + direction;
-  if (targetIdx < 0 || targetIdx >= state.appOrder.length) return;
+  const visibleOrdered = getOrderedApps()
+    .filter((a) => state.visibleApps.includes(a.id))
+    .map((a) => a.id);
+  const visIdx = visibleOrdered.indexOf(appId);
+  if (visIdx < 0) return;
+  const targetVisIdx = visIdx + direction;
+  if (targetVisIdx < 0 || targetVisIdx >= visibleOrdered.length) return;
+
+  const swapWithId = visibleOrdered[targetVisIdx];
+  const fromIdx = state.appOrder.indexOf(appId);
+  const toIdx = state.appOrder.indexOf(swapWithId);
+  if (fromIdx < 0 || toIdx < 0) return;
 
   const copy = [...state.appOrder];
-  const [moved] = copy.splice(idx, 1);
-  copy.splice(targetIdx, 0, moved);
+  const [moved] = copy.splice(fromIdx, 1);
+  copy.splice(toIdx, 0, moved);
   state.appOrder = copy;
   saveAppOrder();
   renderAll();
@@ -420,11 +428,10 @@ function renderAppsGrid() {
 
   grid.classList.toggle('is-sorting', !!state.sortMode);
 
-  grid.innerHTML = filtered.map((app) => {
+  grid.innerHTML = filtered.map((app, filteredIdx) => {
     const opensCount = state.usageCounts[app.id] || 0;
-    const orderIdx = state.appOrder.indexOf(app.id);
-    const isFirst = orderIdx === 0;
-    const isLast = orderIdx === state.appOrder.length - 1;
+    const isFirst = filteredIdx === 0;
+    const isLast = filteredIdx === filtered.length - 1;
 
     const usageText = opensCount > 0 ? `${opensCount}× genutzt` : 'Bereit';
     const showNotesBadge = app.id === 'notizen' && state.notizenHasNotes;
@@ -558,8 +565,12 @@ function attachCardListeners() {
       }
     });
 
-    /* Card click launches app */
+    /* Card click launches app (blocked while sortMode is active) */
     card.addEventListener('click', (e) => {
+      if (state.sortMode) {
+        e.preventDefault();
+        return;
+      }
       if (
         e.target.closest('[data-action]') ||
         e.target.closest('form') ||
@@ -592,6 +603,7 @@ function attachCardListeners() {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (state.sortMode) return;
       triggerAppLaunch(btn.dataset.launchBtn);
     });
   });
@@ -601,6 +613,7 @@ function attachCardListeners() {
     chip.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (state.sortMode) return;
       const appId = chip.dataset.quickLink;
       const customUrl = chip.dataset.quickUrl;
       triggerAppLaunch(appId, customUrl);
@@ -812,6 +825,8 @@ function renderFilterPopoverList() {
   if (sortBtn) {
     sortBtn.classList.toggle('active', !!state.sortMode);
     sortBtn.setAttribute('aria-pressed', state.sortMode ? 'true' : 'false');
+    const lbl = sortBtn.querySelector('.sort-label');
+    if (lbl) lbl.textContent = state.sortMode ? 'Fertig ✓' : 'Sortieren';
   }
 
   if (!listEl) return;
@@ -913,7 +928,9 @@ function initFilterPopover() {
     state.sortMode = !state.sortMode;
     renderAll();
     if (state.sortMode) {
-      showToast('Sortiermodus aktiv – nutze ◀ ▶ oder Ziehen');
+      showToast('Sortiermodus aktiv – App-Start gesperrt, nutze ◀ ▶');
+    } else {
+      showToast('Reihenfolge gespeichert ✓');
     }
   });
 

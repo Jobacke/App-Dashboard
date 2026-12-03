@@ -1443,14 +1443,14 @@ html[data-theme="light"] .apps-cat-tab.active {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 31px;
-  padding: 0 11px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.035);
-  color: var(--text-muted);
+  border: 1px solid rgba(245, 184, 46, 0.42);
+  background: rgba(245, 184, 46, 0.11);
+  color: #fde68a;
   font-family: var(--font-sans);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -1478,6 +1478,18 @@ html[data-theme="light"] .apps-cat-tab.active {
   background: var(--accent-gold);
   border-color: transparent;
   box-shadow: 0 2px 12px rgba(245, 184, 46, 0.35);
+}
+
+html[data-theme="light"] .apps-sort-btn:not(.active) {
+  color: #92400e;
+  background: rgba(245, 184, 46, 0.18);
+  border-color: rgba(217, 119, 6, 0.45);
+}
+
+html[data-theme="light"] .move-btn {
+  color: #92400e;
+  background: rgba(245, 184, 46, 0.2);
+  border-color: rgba(217, 119, 6, 0.45);
 }
 
 /* ==========================================================================
@@ -1735,20 +1747,27 @@ html[data-theme="light"] .launch-arrow-btn {
 
 .bento-grid.is-sorting .app-card {
   border-style: dashed;
-  border-color: rgba(245, 184, 46, 0.35);
+  border-color: rgba(245, 184, 46, 0.52);
+  cursor: grab;
+}
+
+.bento-grid.is-sorting .card-quick-chips,
+.bento-grid.is-sorting .card-inline-Prompt {
+  pointer-events: none;
+  opacity: 0.42;
 }
 
 .move-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
+  width: 34px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(245, 184, 46, 0.45);
+  background: rgba(245, 184, 46, 0.14);
+  color: #fde68a;
   display: grid;
   place-items: center;
   cursor: pointer;
-  font-size: 0.72rem;
+  font-size: 0.84rem;
   font-weight: 700;
   transition: all 0.16s ease;
 }
@@ -2897,14 +2916,14 @@ html[data-theme="light"] .cmd-item:hover {
     display: inline;
   }
   .apps-sort-btn {
-    height: 29px;
-    width: 32px;
-    padding: 0;
-    justify-content: center;
+    height: 30px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 0.7rem;
     flex-shrink: 0;
   }
   .apps-sort-btn .sort-label {
-    display: none;
+    display: inline;
   }
   .bento-grid {
     grid-template-columns: 1fr;
