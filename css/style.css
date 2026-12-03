@@ -1741,8 +1741,50 @@ html[data-theme="light"] .launch-arrow-btn {
   display: inline-flex;
 }
 
-.bento-grid.is-sorting .launch-arrow-btn {
+.bento-grid.is-sorting .launch-arrow-btn,
+.bento-grid.is-sorting .desktop-only-pill {
   display: none;
+}
+
+/* Desktop-only locked state on iPhone (visible, but not launchable) */
+.app-card.desktop-only-locked {
+  opacity: 0.72;
+  cursor: default;
+}
+
+.app-card.desktop-only-locked:hover {
+  transform: none;
+}
+
+.desktop-only-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  background: rgba(167, 139, 250, 0.12);
+  color: #ddd6fe;
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+html[data-theme="light"] .desktop-only-pill {
+  color: #5b21b6;
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
+.quick-chip-locked {
+  opacity: 0.72;
+  cursor: default;
+  pointer-events: none;
+}
+
+.dock-item.desktop-only-locked {
+  opacity: 0.48;
 }
 
 .bento-grid.is-sorting .app-card {

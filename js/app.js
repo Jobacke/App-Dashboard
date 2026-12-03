@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.1.2';
+const APP_VERSION = '3.1.3';
 const APP_BUILD_DATE = '03.12.2026';
 
 const APPS = [
@@ -186,6 +186,7 @@ const APPS = [
     border: 'rgba(167, 139, 250, 0.48)',
     contrast: 'light',
     bentoWide: false,
+    desktopOnly: true,
     description: 'Interaktive Dark-Cockpit Informations-Landkarte für alle Web-Apps, Mac-Hintergrunddienste, Apple-Kurzbefehle und neue Projekt-Ideen.',
     telemetry: '30 Bausteine · 44 Kurzbefehle · Whiteboard',
     quickActions: [
@@ -432,15 +433,17 @@ function renderAppsGrid() {
     const opensCount = state.usageCounts[app.id] || 0;
     const isFirst = filteredIdx === 0;
     const isLast = filteredIdx === filtered.length - 1;
+    const isLocked = isAppLockedOnDevice(app);
 
-    const usageText = opensCount > 0 ? `${opensCount}× genutzt` : 'Bereit';
+    const usageText = isLocked ? 'Nur am Mac' : (opensCount > 0 ? `${opensCount}× genutzt` : 'Bereit');
     const showNotesBadge = app.id === 'notizen' && state.notizenHasNotes;
 
     return `
-      <article class="app-card"
+      <article class="app-card ${isLocked ? 'desktop-only-locked' : ''}"
                draggable="true"
                data-app-id="${app.id}"
                data-contrast="${app.contrast}"
+               aria-disabled="${isLocked ? 'true' : 'false'}"
                style="--app-accent: ${app.accent}; --app-glow: ${app.glow}; --app-border: ${app.border};">
         <div class="card-top">
           <div class="app-identity">
@@ -476,17 +479,21 @@ function renderAppsGrid() {
                       aria-label="Nach hinten verschieben">▶</button>
             </div>
             <span class="shortcut-badge" title="Tastatur-Direktwahl: Taste ${app.key}">${app.key}</span>
-            <a href="${app.url}"
-               target="_blank"
-               rel="noopener"
-               class="launch-arrow-btn"
-               data-launch-btn="${app.id}"
-               title="${escapeHtml(app.title)} starten"
-               aria-label="${escapeHtml(app.title)} starten">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>
-              </svg>
-            </a>
+            ${isLocked ? `
+              <span class="desktop-only-pill" title="Projekt-Atlas ist für den Mac optimiert">🖥️ Mac</span>
+            ` : `
+              <a href="${app.url}"
+                 target="_blank"
+                 rel="noopener"
+                 class="launch-arrow-btn"
+                 data-launch-btn="${app.id}"
+                 title="${escapeHtml(app.title)} starten"
+                 aria-label="${escapeHtml(app.title)} starten">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>
+                </svg>
+              </a>
+            `}
           </div>
         </div>
 
@@ -498,7 +505,9 @@ function renderAppsGrid() {
         ` : ''}
 
         <div class="card-quick-chips">
-          ${app.quickActions.map((qa) => `
+          ${isLocked ? `
+            <span class="quick-chip quick-chip-locked">🖥️ Nur am Mac nutzbar</span>
+          ` : app.quickActions.map((qa) => `
             <a href="${qa.url}"
                target="_blank"
                rel="noopener"
@@ -653,15 +662,17 @@ function renderDock() {
 
   dock.innerHTML = ordered.map((app) => {
     const isVisible = state.visibleApps.includes(app.id);
+    const isLocked = isAppLockedOnDevice(app);
     return `
-      <div class="dock-item ${state.activeCockpitAppId === app.id ? 'active' : ''}"
+      <div class="dock-item ${state.activeCockpitAppId === app.id ? 'active' : ''} ${isLocked ? 'desktop-only-locked' : ''}"
            style="${isVisible ? '' : 'opacity: 0.32;'}"
            draggable="true"
            role="button"
            tabindex="0"
+           aria-disabled="${isLocked ? 'true' : 'false'}"
            data-dock-app="${app.id}"
-           data-title="${escapeHtml(app.title)} (${app.key})"
-           aria-label="${escapeHtml(app.title)} öffnen">
+           data-title="${escapeHtml(app.title)}${isLocked ? ' (Nur am Mac)' : ` (${app.key})`}"
+           aria-label="${escapeHtml(app.title)}${isLocked ? ' (nur am Mac verfügbar)' : ' öffnen'}">
         <img src="${app.icon}" alt="${escapeHtml(app.title)}" />
         <span class="dock-dot"></span>
       </div>
@@ -946,6 +957,18 @@ function initFilterPopover() {
 /* ==========================================================================
    Launching Apps (Tab Mode vs. Integrated Split-Cockpit)
    ========================================================================== */
+function isPhoneDevice() {
+  const ua = navigator.userAgent || '';
+  const isIPhoneUA = /iPhone|iPod/i.test(ua);
+  const isNarrowTouch = window.matchMedia &&
+    window.matchMedia('(max-width: 768px) and (pointer: coarse)').matches;
+  return isIPhoneUA || isNarrowTouch;
+}
+
+function isAppLockedOnDevice(app) {
+  return Boolean(app && app.desktopOnly && isPhoneDevice());
+}
+
 function isStandalonePWA() {
   return (window.navigator.standalone === true) ||
          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
@@ -954,6 +977,11 @@ function isStandalonePWA() {
 function triggerAppLaunch(appId, customUrl = null, forceMode = null) {
   const app = APPS.find((a) => a.id === appId);
   if (!app) return;
+
+  if (isAppLockedOnDevice(app)) {
+    showToast(`${app.title} ist für den Mac optimiert 🖥️`);
+    return;
+  }
 
   const targetUrl = customUrl || app.url;
   const mode = forceMode || state.launchMode;
