@@ -1,4 +1,4 @@
-const CACHE_NAME = 'app-dashboard-v3.1.5';
+const CACHE_NAME = 'app-dashboard-v3.1.6';
 const ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/dashboard.svg',
-  './icons/freizeit.svg',
+  './icons/freizeit.png',
   './icons/notizen.png',
   './icons/schichttagebuch.png',
   './icons/mopped.png',
