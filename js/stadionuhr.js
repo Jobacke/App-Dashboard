@@ -31,8 +31,14 @@
     primeTimerId: null,
     pauseDebounceId: null,
     closingVideoPip: false,
-    docPipDisabled: false
+    docPipDisabled: false,
+    macBridgeOnline: false,
+    macAppVisible: false,
+    macPollTimer: null,
+    macFailCount: 0
   };
+
+  const MAC_SYNC_BASE = 'http://localhost:47821';
 
   function loadPref(key, fallback, allowed) {
     try {
@@ -99,19 +105,37 @@
     return !isIOS && (/Macintosh|Mac OS X/i.test(ua) || navigator.platform === 'MacIntel');
   }
 
-  function buildMacStadionuhrUrl() {
-    const params = new URLSearchParams();
-    params.set('mode', state.mode);
-    params.set('focus', state.focus);
+  function buildMacSyncPayload() {
+    const payload = {
+      mode: state.mode,
+      focus: state.focus
+    };
     if (window.BoardChrono) {
       const c = window.BoardChrono.getState();
-      params.set('running', c.running ? '1' : '0');
-      params.set('elapsed', String(Math.round(c.elapsed || 0)));
-      params.set('startEpoch', String(Math.round(c.startEpoch || 0)));
-      params.set('lastLapTotal', String(Math.round(c.lastLapTotal || 0)));
-      if (Array.isArray(c.laps) && c.laps.length > 0) {
+      payload.running = !!c.running;
+      payload.elapsed = Math.round(c.elapsed || 0);
+      payload.startEpoch = Math.round(c.startEpoch || 0);
+      payload.lastLapTotal = Math.round(c.lastLapTotal || 0);
+      payload.laps = Array.isArray(c.laps) ? c.laps : [];
+      payload.updatedAt = Number(c.updatedAt || 0);
+    }
+    return payload;
+  }
+
+  function buildMacStadionuhrUrl() {
+    const p = buildMacSyncPayload();
+    const params = new URLSearchParams();
+    params.set('mode', p.mode);
+    params.set('focus', p.focus);
+    if (typeof p.running === 'boolean') {
+      params.set('running', p.running ? '1' : '0');
+      params.set('elapsed', String(p.elapsed));
+      params.set('startEpoch', String(p.startEpoch));
+      params.set('lastLapTotal', String(p.lastLapTotal));
+      if (p.updatedAt > 0) params.set('updatedAt', String(p.updatedAt));
+      if (Array.isArray(p.laps) && p.laps.length > 0) {
         try {
-          const json = JSON.stringify(c.laps);
+          const json = JSON.stringify(p.laps);
           const b64 = btoa(unescape(encodeURIComponent(json)));
           params.set('laps', b64);
         } catch (e) {}
@@ -120,7 +144,84 @@
     return `stadionuhr://open?${params.toString()}`;
   }
 
-  function launchMacStadionuhrApp() {
+  function applyMacBridgeSnapshot(data) {
+    if (!data || typeof data !== 'object') return;
+    state.macBridgeOnline = true;
+    state.macFailCount = 0;
+    const prevVisible = state.macAppVisible;
+    state.macAppVisible = !!data.visible;
+    if (typeof data.running === 'boolean' && window.BoardChrono?.applyExternalState) {
+      window.BoardChrono.applyExternalState(data);
+    }
+    if (prevVisible !== state.macAppVisible) {
+      syncMainUi();
+    }
+    ensureMacSyncPolling();
+  }
+
+  async function pushStateToMacApp(endpoint = '/state') {
+    if (!isMacDesktop()) return false;
+    try {
+      const res = await fetch(`${MAC_SYNC_BASE}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(buildMacSyncPayload()),
+        cache: 'no-store'
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      applyMacBridgeSnapshot(data);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function pollMacAppOnce() {
+    if (!isMacDesktop()) return false;
+    try {
+      const res = await fetch(`${MAC_SYNC_BASE}/state`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('status ' + res.status);
+      const data = await res.json();
+      applyMacBridgeSnapshot(data);
+      return true;
+    } catch (e) {
+      state.macFailCount += 1;
+      if (state.macFailCount >= 3) {
+        const wasVisible = state.macAppVisible;
+        state.macBridgeOnline = false;
+        state.macAppVisible = false;
+        stopMacSyncPolling();
+        if (wasVisible) syncMainUi();
+      }
+      return false;
+    }
+  }
+
+  function ensureMacSyncPolling() {
+    if (state.macPollTimer || !isMacDesktop()) return;
+    state.macPollTimer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      pollMacAppOnce();
+    }, 650);
+  }
+
+  function stopMacSyncPolling() {
+    if (state.macPollTimer) {
+      clearInterval(state.macPollTimer);
+      state.macPollTimer = null;
+    }
+  }
+
+  async function launchMacStadionuhrApp() {
+    /* Fast path: if Stadionuhr.app is already running, open via localhost (instant, no browser prompt!) */
+    const openedLive = await pushStateToMacApp('/open');
+    if (openedLive) {
+      toast('Stadionuhr aktiv · 2-Wege-Sync mit Board');
+      return;
+    }
+
+    /* Cold start: launch ~/Applications/Stadionuhr.app via stadionuhr:// URL scheme */
     const url = buildMacStadionuhrUrl();
     const a = document.createElement('a');
     a.href = url;
@@ -129,6 +230,19 @@
     a.click();
     setTimeout(() => a.remove(), 200);
     toast('Stadionuhr-App gestartet · schwebt unabhängig vom Board');
+
+    /* Lock into 2-way sync right after cold launch */
+    setTimeout(() => pollMacAppOnce(), 800);
+    setTimeout(() => pollMacAppOnce(), 1800);
+  }
+
+  async function closeMacStadionuhrApp() {
+    const ok = await pushStateToMacApp('/close');
+    if (ok) {
+      state.macAppVisible = false;
+      syncMainUi();
+      toast('Stadionuhr ausgeblendet');
+    }
   }
 
   function toast(msg) {
@@ -157,20 +271,22 @@
     const modalSizeBtn = document.getElementById('chrono-pip-size-btn');
     const safariBar = document.getElementById('stadion-safari-bar');
 
+    const isFloatingNow = state.active || state.macAppVisible;
+
     if (clockBtn) {
-      clockBtn.classList.toggle('is-active', state.active);
-      clockBtn.setAttribute('aria-pressed', state.active ? 'true' : 'false');
-      clockBtn.title = state.active
-        ? 'Schwebende Stadionuhr schließen'
+      clockBtn.classList.toggle('is-active', isFloatingNow);
+      clockBtn.setAttribute('aria-pressed', isFloatingNow ? 'true' : 'false');
+      clockBtn.title = isFloatingNow
+        ? 'Schwebende Stadionuhr schließen / ausblenden'
         : 'Als schwebende Stadionuhr lösen (Always on Top)';
     }
 
     if (modalBtn) {
-      modalBtn.classList.toggle('is-active', state.active);
-      modalBtn.setAttribute('aria-pressed', state.active ? 'true' : 'false');
+      modalBtn.classList.toggle('is-active', isFloatingNow);
+      modalBtn.setAttribute('aria-pressed', isFloatingNow ? 'true' : 'false');
     }
     if (modalLabel) {
-      modalLabel.textContent = state.active ? 'Schwebt' : 'Stadionuhr';
+      modalLabel.textContent = isFloatingNow ? 'Schwebt' : 'Stadionuhr';
     }
 
     if (modalSizeBtn) {
@@ -1523,6 +1639,8 @@
   function toggleStadionuhr() {
     if (state.active) {
       closeStadionuhr();
+    } else if (state.macBridgeOnline && state.macAppVisible && !('documentPictureInPicture' in window)) {
+      closeMacStadionuhrApp();
     } else {
       openStadionuhr();
     }
@@ -1579,7 +1697,10 @@
     /* Sync whenever Stopwatch state changes anywhere in the Board */
     const attachChronoSync = () => {
       if (!window.BoardChrono) return false;
-      window.BoardChrono.subscribe(() => {
+      window.BoardChrono.subscribe((source) => {
+        if (source === 'local' && isMacDesktop() && state.macBridgeOnline) {
+          pushStateToMacApp('/state');
+        }
         if (state.active) {
           if (state.engine === 'doc-pip' || state.engine === 'popup') {
             renderDomPipFrame();
@@ -1597,6 +1718,15 @@
 
     if (!attachChronoSync()) {
       setTimeout(attachChronoSync, 200);
+    }
+
+    /* Live 2-Way Sync with native macOS Stadionuhr.app (localhost:47821) */
+    if (isMacDesktop()) {
+      setTimeout(() => pollMacAppOnce(), 400);
+      window.addEventListener('focus', () => pollMacAppOnce());
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') pollMacAppOnce();
+      });
     }
 
     window.BoardStadionuhr = {

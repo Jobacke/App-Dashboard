@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.2.2';
+const APP_VERSION = '3.2.3';
 const APP_BUILD_DATE = '03.12.2026';
 
 const APPS = [
@@ -2360,7 +2360,7 @@ function initChronograph() {
   }
 
   /* Restore persistent state across PWA reloads */
-  let chrono = { running: false, startEpoch: 0, elapsed: 0, lastLapTotal: 0, laps: [] };
+  let chrono = { running: false, startEpoch: 0, elapsed: 0, lastLapTotal: 0, laps: [], updatedAt: 0 };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -2371,7 +2371,8 @@ function initChronograph() {
           startEpoch: Number(parsed.startEpoch) || 0,
           elapsed: Math.max(0, Number(parsed.elapsed) || 0),
           lastLapTotal: Math.max(0, Number(parsed.lastLapTotal) || 0),
-          laps: Array.isArray(parsed.laps) ? parsed.laps : []
+          laps: Array.isArray(parsed.laps) ? parsed.laps : [],
+          updatedAt: Number(parsed.updatedAt) || 0
         };
       }
     }
@@ -2381,9 +2382,9 @@ function initChronograph() {
   let bgIntervalId = null;
   const chronoListeners = new Set();
 
-  function emitChronoChange() {
+  function emitChronoChange(source = 'local') {
     chronoListeners.forEach((fn) => {
-      try { fn(); } catch (e) {}
+      try { fn(source); } catch (e) {}
     });
   }
 
@@ -2519,45 +2520,90 @@ function initChronograph() {
   }
 
   function toggleRun() {
+    const now = Date.now();
     if (chrono.running) {
       chrono.elapsed = getElapsedMs();
       chrono.running = false;
       chrono.startEpoch = 0;
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     } else {
-      chrono.startEpoch = Date.now();
+      chrono.startEpoch = now;
       chrono.running = true;
       if (!backdrop.hidden) rafId = requestAnimationFrame(renderDialFrame);
     }
+    chrono.updatedAt = Math.max(now, (chrono.updatedAt || 0) + 1);
     saveState();
     updateControls();
     renderDialFrame();
     syncBackgroundTimer();
-    emitChronoChange();
+    emitChronoChange('local');
   }
 
   function recordLap() {
     if (!chrono.running) return;
+    const now = Date.now();
     const total = getElapsedMs();
     const split = Math.max(0, total - chrono.lastLapTotal);
     chrono.lastLapTotal = total;
     const wall = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     chrono.laps.push({ num: chrono.laps.length + 1, split, total, wall });
+    chrono.updatedAt = Math.max(now, (chrono.updatedAt || 0) + 1);
     saveState();
     renderLaps();
     renderDialFrame();
-    emitChronoChange();
+    emitChronoChange('local');
   }
 
   function resetChrono() {
     if (chrono.running) return;
-    chrono = { running: false, startEpoch: 0, elapsed: 0, lastLapTotal: 0, laps: [] };
+    const now = Date.now();
+    chrono = {
+      running: false,
+      startEpoch: 0,
+      elapsed: 0,
+      lastLapTotal: 0,
+      laps: [],
+      updatedAt: Math.max(now, (chrono.updatedAt || 0) + 1)
+    };
     saveState();
     renderLaps();
     updateControls();
     renderDialFrame();
     syncBackgroundTimer();
-    emitChronoChange();
+    emitChronoChange('local');
+  }
+
+  function applyExternalState(remote) {
+    if (!remote || typeof remote.running !== 'boolean') return false;
+    const remoteUpdated = Number(remote.updatedAt) || 0;
+    const localUpdated = Number(chrono.updatedAt) || 0;
+    if (remoteUpdated <= localUpdated) return false;
+
+    const wasRunning = chrono.running;
+    chrono = {
+      running: !!remote.running,
+      startEpoch: remote.running ? (Number(remote.startEpoch) || Date.now()) : 0,
+      elapsed: Math.max(0, Number(remote.elapsed) || 0),
+      lastLapTotal: Math.max(0, Number(remote.lastLapTotal) || 0),
+      laps: Array.isArray(remote.laps) ? remote.laps : [],
+      updatedAt: remoteUpdated
+    };
+
+    if (wasRunning && !chrono.running && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+
+    saveState();
+    renderLaps();
+    updateControls();
+    renderDialFrame();
+    syncBackgroundTimer();
+    if (chrono.running && !backdrop.hidden && !rafId) {
+      rafId = requestAnimationFrame(renderDialFrame);
+    }
+    emitChronoChange('external');
+    return true;
   }
 
   function lapOrReset() {
@@ -2645,6 +2691,7 @@ function initChronograph() {
         elapsed: chrono.elapsed,
         startEpoch: chrono.startEpoch,
         lastLapTotal: chrono.lastLapTotal,
+        updatedAt: chrono.updatedAt || 0,
         elapsedMs,
         lapMs,
         laps: chrono.laps,
@@ -2658,6 +2705,7 @@ function initChronograph() {
     recordLap,
     reset: resetChrono,
     lapOrReset,
+    applyExternalState,
     openModal: openChrono,
     subscribe(fn) {
       chronoListeners.add(fn);

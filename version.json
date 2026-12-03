@@ -1,5 +1,5 @@
 {
-  "version": "3.2.2",
+  "version": "3.2.3",
   "date": "2026-12-03",
-  "notes": "Schwebende Stadionuhr am Mac souverän gelöst: Safari/Board.app starten direkt die native macOS Stadionuhr.app (stadionuhr://) mit 60fps auch bei minimiertem Board, Comet erhält zusätzlich 1-Klick-Übergabe an die Mac-App"
+  "notes": "Echtzeit-2-Wege-Sync zwischen Board und macOS Stadionuhr.app v1.1.0 (localhost:47821): Start, Stop, Runde & Reset bleiben sofort in beide Richtungen synchron"
 }
