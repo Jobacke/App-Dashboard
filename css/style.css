@@ -3715,3 +3715,74 @@ html[data-theme="light"] .cmd-item:hover {
   .icon-btn { width: 34px; height: 34px; }
   .filter-trigger-btn { height: 34px; padding: 0 7px; }
 }
+
+/* ==========================================================================
+   Freizeit-Board Direkt-Wechsler (v3.1.4)
+   ========================================================================== */
+.freizeit-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  color: #34d399;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease;
+  white-space: nowrap;
+}
+
+html[data-theme="light"] .freizeit-switch-pill {
+  background: rgba(16, 185, 129, 0.13);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.38);
+}
+
+.freizeit-switch-pill:hover {
+  transform: translateY(-1px);
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(52, 211, 153, 0.6);
+}
+
+.freizeit-switch-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: block;
+}
+
+.dock-divider {
+  width: 1px;
+  height: calc(var(--icon) * 0.56);
+  background: var(--border-highlight);
+  align-self: center;
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+.dock-item-freizeit {
+  text-decoration: none;
+}
+
+.dock-item-freizeit img {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.dock-badge-label {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .freizeit-switch-pill {
+    padding: 4px 9px 4px 5px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+  .freizeit-switch-icon {
+    width: 18px;
+    height: 18px;
+  }
+}
