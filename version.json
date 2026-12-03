@@ -1,5 +1,5 @@
 {
-  "version": "3.1.6",
+  "version": "3.2.0",
   "date": "2026-12-03",
-  "notes": "Neues Metallic-Motorrad-Kompass-Icon für den Freizeit-Board-Wechsler im Header & Dock"
+  "notes": "Schwebende Stadionuhr (Document-PiP für Comet/Chrome + Canvas-Video-PiP für Safari/iPhone, umschaltbar auf große Ziffern & Fokus-Modi) inkl. Strava-Standalone-Signal"
 }

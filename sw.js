@@ -1,4 +1,4 @@
-const CACHE_NAME = 'app-dashboard-v3.1.6';
+const CACHE_NAME = 'app-dashboard-v3.2.0';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './css/style.css',
   './css/lage.css',
   './js/app.js',
+  './js/stadionuhr.js',
   './js/lage.js',
   './manifest.webmanifest',
   './apple-touch-icon.png',

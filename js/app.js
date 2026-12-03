@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.1.6';
+const APP_VERSION = '3.2.0';
 const APP_BUILD_DATE = '03.12.2026';
 
 const APPS = [
@@ -1043,11 +1043,16 @@ function openCockpit(appId, customUrl = null) {
 
   let finalUrl = customUrl || app.url;
   try {
-    if (app.id === 'analytics' && !finalUrl.includes('board_strava=')) {
-      const stravaRaw = localStorage.getItem('board_vault_strava_pulse_auth');
-      if (stravaRaw) {
-        const b64 = btoa(unescape(encodeURIComponent(stravaRaw)));
-        finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_strava=' + encodeURIComponent(b64);
+    if (app.id === 'analytics') {
+      if (!finalUrl.includes('board_strava=')) {
+        const stravaRaw = localStorage.getItem('board_vault_strava_pulse_auth');
+        if (stravaRaw) {
+          const b64 = btoa(unescape(encodeURIComponent(stravaRaw)));
+          finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_strava=' + encodeURIComponent(b64);
+        }
+      }
+      if (isStandalonePWA() && !finalUrl.includes('board_standalone=')) {
+        finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_standalone=1';
       }
     } else if (app.id === 'gesundheit' && !finalUrl.includes('board_gc_auth=')) {
       const gcRaw = localStorage.getItem('board_vault_gc_auto_auth_v1');
@@ -2374,6 +2379,13 @@ function initChronograph() {
 
   let rafId = null;
   let bgIntervalId = null;
+  const chronoListeners = new Set();
+
+  function emitChronoChange() {
+    chronoListeners.forEach((fn) => {
+      try { fn(); } catch (e) {}
+    });
+  }
 
   function saveState() {
     try {
@@ -2521,25 +2533,38 @@ function initChronograph() {
     updateControls();
     renderDialFrame();
     syncBackgroundTimer();
+    emitChronoChange();
+  }
+
+  function recordLap() {
+    if (!chrono.running) return;
+    const total = getElapsedMs();
+    const split = Math.max(0, total - chrono.lastLapTotal);
+    chrono.lastLapTotal = total;
+    const wall = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    chrono.laps.push({ num: chrono.laps.length + 1, split, total, wall });
+    saveState();
+    renderLaps();
+    renderDialFrame();
+    emitChronoChange();
+  }
+
+  function resetChrono() {
+    if (chrono.running) return;
+    chrono = { running: false, startEpoch: 0, elapsed: 0, lastLapTotal: 0, laps: [] };
+    saveState();
+    renderLaps();
+    updateControls();
+    renderDialFrame();
+    syncBackgroundTimer();
+    emitChronoChange();
   }
 
   function lapOrReset() {
     if (chrono.running) {
-      const total = getElapsedMs();
-      const split = Math.max(0, total - chrono.lastLapTotal);
-      chrono.lastLapTotal = total;
-      const wall = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      chrono.laps.push({ num: chrono.laps.length + 1, split, total, wall });
-      saveState();
-      renderLaps();
-      renderDialFrame();
+      recordLap();
     } else {
-      chrono = { running: false, startEpoch: 0, elapsed: 0, lastLapTotal: 0, laps: [] };
-      saveState();
-      renderLaps();
-      updateControls();
-      renderDialFrame();
-      syncBackgroundTimer();
+      resetChrono();
     }
   }
 
@@ -2561,8 +2586,12 @@ function initChronograph() {
     syncBackgroundTimer();
   }
 
-  trigger.addEventListener('click', openChrono);
+  trigger.addEventListener('click', (e) => {
+    if (e.target.closest('#clock-pip-btn')) return;
+    openChrono();
+  });
   trigger.addEventListener('keydown', (e) => {
+    if (e.target.closest('#clock-pip-btn')) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       openChrono();
@@ -2605,6 +2634,33 @@ function initChronograph() {
       lapOrReset();
     }
   });
+
+  /* Shared bridge for floating Stadionuhr (Document PiP & Safari Canvas PiP) */
+  window.BoardChrono = {
+    getState() {
+      const elapsedMs = getElapsedMs();
+      const lapMs = Math.max(0, elapsedMs - chrono.lastLapTotal);
+      return {
+        running: chrono.running,
+        elapsedMs,
+        lapMs,
+        laps: chrono.laps,
+        formatted: formatChrono(elapsedMs, false),
+        formattedShort: formatChrono(elapsedMs, true),
+        lapFormatted: formatChrono(lapMs, false)
+      };
+    },
+    format: formatChrono,
+    toggleRun,
+    recordLap,
+    reset: resetChrono,
+    lapOrReset,
+    openModal: openChrono,
+    subscribe(fn) {
+      chronoListeners.add(fn);
+      return () => chronoListeners.delete(fn);
+    }
+  };
 
   /* Initialize clock pill immediately (and resume ticker if reloaded while running) */
   updateControls();

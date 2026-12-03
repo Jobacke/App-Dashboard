@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=53" />
+  <link rel="stylesheet" href="css/style.css?v=57" />
   <link rel="stylesheet" href="css/lage.css?v=53" />
   <script>
     try {
@@ -48,7 +48,7 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <span class="brand-title">Board</span>
-            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">Version 3.1.6</span>
+            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">Version 3.2.0</span>
           </div>
           <span class="brand-subtitle">vjbackhaus.de Ecosystem</span>
         </div>
@@ -56,6 +56,12 @@
 
       <!-- Center Clock & Chronograph Pro (integrated directly in header center) -->
       <div class="header-clock-card clock-card-clickable" id="clock-card-trigger" role="button" tabindex="0" title="Tippen zum Öffnen der Chronograph-Stoppuhr" aria-label="Stoppuhr öffnen">
+        <button type="button" class="clock-pip-btn" id="clock-pip-btn" title="Als schwebende Stadionuhr lösen (Always on Top)" aria-label="Als schwebende Stadionuhr lösen" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/>
+            <rect x="13" y="12" width="8" height="7" rx="1.5" fill="currentColor" fill-opacity="0.22"/>
+          </svg>
+        </button>
         <div class="clock-header">
           <span class="clock-date" id="live-date">Dienstag, 01. Dez. 2026</span>
         </div>
@@ -237,7 +243,7 @@
 
     <!-- App Footer with Version & Build Info -->
     <footer class="dashboard-footer">
-      <span>Board · <strong id="footer-version">Version 3.1.6</strong></span>
+      <span>Board · <strong id="footer-version">Version 3.2.0</strong></span>
       <span>·</span>
       <span id="footer-date">Stand 03.12.2026</span>
       <span>·</span>
@@ -387,7 +393,17 @@
             <span class="chrono-modal-sub">Carbon Crimson · 1/100 s</span>
           </div>
         </div>
-        <button type="button" class="chrono-close-btn" id="chrono-close-btn" title="Schließen (Stoppuhr läuft weiter)" aria-label="Schließen">✕</button>
+        <div class="chrono-header-actions">
+          <button type="button" class="chrono-pip-size-btn" id="chrono-pip-size-btn" title="Zwischen Kompakt & Großen Ziffern umschalten">Kompakt</button>
+          <button type="button" class="chrono-pip-btn" id="chrono-pip-btn" title="Als schwebende Stadionuhr lösen (Always on Top)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/>
+              <rect x="13" y="12" width="8" height="7" rx="1.5" fill="currentColor" fill-opacity="0.22"/>
+            </svg>
+            <span id="chrono-pip-label">Stadionuhr</span>
+          </button>
+          <button type="button" class="chrono-close-btn" id="chrono-close-btn" title="Schließen (Stoppuhr läuft weiter)" aria-label="Schließen">✕</button>
+        </div>
       </div>
 
       <div class="chrono-body">
@@ -487,10 +503,21 @@
     </div>
   </div>
 
+  <!-- Safari Video-PiP Live Control Bar (only visible while Safari PiP is active) -->
+  <div class="stadion-safari-bar" id="stadion-safari-bar" hidden role="region" aria-label="Stadionuhr Steuerung">
+    <span class="stadion-bar-badge"><span class="stadion-bar-dot"></span>Stadionuhr PiP</span>
+    <button type="button" class="stadion-bar-btn" id="stadion-bar-size">Große Ziffern</button>
+    <button type="button" class="stadion-bar-btn" id="stadion-bar-focus" hidden>Fokus: Beide</button>
+    <button type="button" class="stadion-bar-btn stadion-bar-btn-primary" id="stadion-bar-run">Start</button>
+    <button type="button" class="stadion-bar-btn" id="stadion-bar-lap" disabled>Reset</button>
+    <button type="button" class="stadion-bar-close" id="stadion-bar-close" title="Stadionuhr schließen" aria-label="Schließen">✕</button>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/app.js?v=55"></script>
+  <script src="js/app.js?v=57"></script>
+  <script src="js/stadionuhr.js?v=57"></script>
   <script src="js/lage.js?v=55"></script>
 </body>
 </html>
