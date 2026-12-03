@@ -28,8 +28,10 @@
     video: null,
     stream: null,
     canvasTimerId: null,
+    primeTimerId: null,
     pauseDebounceId: null,
-    closingVideoPip: false
+    closingVideoPip: false,
+    docPipDisabled: false
   };
 
   function loadPref(key, fallback, allowed) {
@@ -813,16 +815,7 @@
     }
   }
 
-  async function openDocumentPip() {
-    const width = state.mode === 'stadium' ? 540 : 486;
-    const height = state.mode === 'stadium' ? 316 : 162;
-
-    const pipWin = await window.documentPictureInPicture.requestWindow({
-      width,
-      height,
-      disallowReturnToOpener: false
-    });
-
+  function setupDocumentPipWindow(pipWin) {
     state.active = true;
     state.engine = 'doc-pip';
     state.pipWin = pipWin;
@@ -836,6 +829,19 @@
     }, { once: true });
 
     toast('Stadionuhr gelöst — schwebt über allen Fenstern');
+  }
+
+  function openDocumentPipSync() {
+    const width = state.mode === 'stadium' ? 540 : 486;
+    const height = state.mode === 'stadium' ? 316 : 162;
+
+    /* Call requestWindow synchronously inside click handler to preserve user activation */
+    return window.documentPictureInPicture
+      .requestWindow({ width, height })
+      .then((pipWin) => {
+        setupDocumentPipWindow(pipWin);
+        return true;
+      });
   }
 
   /* ------------------------------------------------------------------------
@@ -1119,10 +1125,14 @@
     if (!state.video) {
       const video = document.createElement('video');
       video.muted = true;
+      video.autoplay = true;
       video.playsInline = true;
+      video.disablePictureInPicture = false;
+      video.setAttribute('muted', '');
+      video.setAttribute('autoplay', '');
       video.setAttribute('playsinline', '');
       video.setAttribute('webkit-playsinline', '');
-      video.style.cssText = 'position:fixed;bottom:0;right:0;width:1px;height:1px;opacity:0.001;pointer-events:none;z-index:-1;';
+      video.style.cssText = 'position:fixed;bottom:0;right:0;width:32px;height:18px;opacity:0.01;pointer-events:none;z-index:1;';
       document.body.appendChild(video);
 
       video.addEventListener('leavepictureinpicture', () => {
@@ -1217,54 +1227,144 @@
     } catch (e) {}
   }
 
-  function waitForVideoMetadata(video) {
-    if (video.readyState >= 1) return Promise.resolve();
-    return new Promise((resolve) => {
-      const done = () => {
-        video.removeEventListener('loadedmetadata', done);
-        clearTimeout(timer);
-        resolve();
-      };
-      const timer = setTimeout(done, 1200);
-      video.addEventListener('loadedmetadata', done, { once: true });
-    });
+  function stopPrimeTicker() {
+    if (state.primeTimerId) {
+      clearInterval(state.primeTimerId);
+      state.primeTimerId = null;
+    }
   }
 
-  async function openVideoPip() {
+  /* Pre-warm Canvas → MediaStream → <video> so Safari has videoWidth > 0 & readyState >= 2
+     BEFORE the click handler runs (Safari requires requestPictureInPicture synchronously!). */
+  function primeVideoPip() {
     ensureCanvasVideoElements();
-    state.closingVideoPip = false;
-    drawCanvasFrame();
+    if (typeof state.canvas.captureStream !== 'function') return false;
 
-    if (!state.stream) {
-      if (typeof state.canvas.captureStream !== 'function') {
-        throw new Error('captureStream not supported');
-      }
+    const liveTrack = state.stream && state.stream.getVideoTracks().some((t) => t.readyState === 'live');
+    if (!liveTrack) {
       state.stream = state.canvas.captureStream(30);
-    }
-    if (state.video.srcObject !== state.stream) {
       state.video.srcObject = state.stream;
     }
 
-    await Promise.all([state.video.play(), waitForVideoMetadata(state.video)]);
-
-    if (document.pictureInPictureEnabled && typeof state.video.requestPictureInPicture === 'function') {
-      await state.video.requestPictureInPicture();
-    } else if (
-      typeof state.video.webkitSupportsPresentationMode === 'function' &&
-      state.video.webkitSupportsPresentationMode('picture-in-picture')
-    ) {
-      state.video.webkitSetPresentationMode('picture-in-picture');
-    } else {
-      throw new Error('Video Picture-in-Picture not supported');
+    drawCanvasFrame();
+    const playPromise = state.video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
     }
 
+    /* WebKit only emits frames into captureStream when the canvas is drawn AFTER attaching srcObject */
+    if (!state.primeTimerId && (state.video.readyState < 2 || state.video.videoWidth === 0)) {
+      let ticks = 0;
+      state.primeTimerId = setInterval(() => {
+        ticks += 1;
+        drawCanvasFrame();
+        if ((state.video && state.video.readyState >= 2 && state.video.videoWidth > 0) || ticks >= 25) {
+          stopPrimeTicker();
+        }
+      }, 45);
+    }
+    return true;
+  }
+
+  function waitForVideoReady(video) {
+    if (video.readyState >= 1 && video.videoWidth > 0) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let ticks = 0;
+      const check = setInterval(() => {
+        ticks += 1;
+        drawCanvasFrame();
+        if ((video.readyState >= 1 && video.videoWidth > 0) || ticks >= 20) {
+          clearInterval(check);
+          resolve(video.readyState >= 1 && video.videoWidth > 0);
+        }
+      }, 45);
+    });
+  }
+
+  function activateVideoPipState() {
+    stopPrimeTicker();
     state.active = true;
     state.engine = 'video-pip';
     startCanvasTicker();
     setupSafariMediaSession();
     syncMainUi();
-
     toast('Stadionuhr im Bild-in-Bild aktiv (Play/Pause = Stoppuhr)');
+  }
+
+  function requestVideoPipImmediate() {
+    const video = state.video;
+    if (!video) return Promise.reject(new Error('No video element'));
+
+    if (video.paused) {
+      const p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    }
+
+    /* Call Safari / Standard PiP API synchronously without any preceding await */
+    if (document.pictureInPictureEnabled && typeof video.requestPictureInPicture === 'function') {
+      return video.requestPictureInPicture().then(() => {
+        activateVideoPipState();
+        return true;
+      });
+    }
+    if (
+      typeof video.webkitSupportsPresentationMode === 'function' &&
+      video.webkitSupportsPresentationMode('picture-in-picture')
+    ) {
+      video.webkitSetPresentationMode('picture-in-picture');
+      activateVideoPipState();
+      return Promise.resolve(true);
+    }
+    return Promise.reject(new Error('Video Picture-in-Picture not supported'));
+  }
+
+  function openVideoPip() {
+    if (!primeVideoPip()) {
+      openPopupFallback();
+      return;
+    }
+    state.closingVideoPip = false;
+    drawCanvasFrame();
+
+    const isReadyNow = state.video && state.video.readyState >= 1 && state.video.videoWidth > 0;
+    if (isReadyNow) {
+      requestVideoPipImmediate().catch((err) => {
+        console.warn('Synchrones Video-PiP fehlgeschlagen:', err);
+        /* Try WebKit presentation mode as secondary Safari path before falling back */
+        if (
+          state.video &&
+          typeof state.video.webkitSupportsPresentationMode === 'function' &&
+          state.video.webkitSupportsPresentationMode('picture-in-picture')
+        ) {
+          try {
+            state.video.webkitSetPresentationMode('picture-in-picture');
+            activateVideoPipState();
+            return;
+          } catch (e2) {
+            console.warn('webkitSetPresentationMode fehlgeschlagen:', e2);
+          }
+        }
+        /* Never loop endlessly: open interactive popup window instead */
+        openPopupFallback();
+      });
+      return;
+    }
+
+    /* Cold-start safety: video metadata wasn't ready yet — finish priming quickly and try once */
+    waitForVideoReady(state.video).then((ready) => {
+      if (!ready) {
+        openPopupFallback();
+        return;
+      }
+      requestVideoPipImmediate().catch((err) => {
+        console.warn('Video-PiP nach Warmup fehlgeschlagen:', err);
+        if (err && err.name === 'NotAllowedError') {
+          toast('Stadionuhr ist bereit — bitte noch 1× kurz antippen');
+          return;
+        }
+        openPopupFallback();
+      });
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1305,6 +1405,7 @@
   function cleanupState() {
     stopDomPipTicker();
     stopCanvasTicker();
+    stopPrimeTicker();
     if (state.pauseDebounceId) {
       clearTimeout(state.pauseDebounceId);
       state.pauseDebounceId = null;
@@ -1344,31 +1445,25 @@
     cleanupState();
   }
 
-  async function openStadionuhr() {
+  function openStadionuhr() {
     /* 1. Best experience: Interactive Document Picture-in-Picture (Comet, Chrome, Edge, Arc) */
-    if ('documentPictureInPicture' in window && typeof window.documentPictureInPicture.requestWindow === 'function') {
-      try {
-        await openDocumentPip();
-        return;
-      } catch (err) {
-        console.warn('Document PiP fehlgeschlagen, wechsle auf Video-PiP:', err);
-      }
-    }
+    const hasDocPip =
+      !state.docPipDisabled &&
+      'documentPictureInPicture' in window &&
+      typeof window.documentPictureInPicture.requestWindow === 'function';
 
-    /* 2. Safari (macOS & iOS): Native Video Picture-in-Picture via Live Canvas */
-    try {
-      await openVideoPip();
+    if (hasDocPip) {
+      openDocumentPipSync().catch((err) => {
+        console.warn('Document PiP fehlgeschlagen, wechsle auf Alternative:', err);
+        state.docPipDisabled = true;
+        primeVideoPip();
+        openPopupFallback();
+      });
       return;
-    } catch (err) {
-      console.warn('Video PiP fehlgeschlagen:', err);
-      if (err && err.name === 'NotAllowedError') {
-        toast('Bitte noch einmal tippen, um die Stadionuhr zu lösen');
-        return;
-      }
     }
 
-    /* 3. Graceful fallback: Compact interactive popup window */
-    openPopupFallback();
+    /* 2. Safari (macOS & iOS): Synchronous Native Video Picture-in-Picture via Live Canvas */
+    openVideoPip();
   }
 
   function toggleStadionuhr() {
@@ -1383,9 +1478,29 @@
      Wire Events & Chronograph Subscription
      ------------------------------------------------------------------------ */
   function initStadionuhr() {
+    const clockCard = document.getElementById('clock-card-trigger');
     const clockBtn = document.getElementById('clock-pip-btn');
     const modalBtn = document.getElementById('chrono-pip-btn');
     const modalSizeBtn = document.getElementById('chrono-pip-size-btn');
+
+    /* Pre-warm Safari Video-PiP stream before the actual click so PiP opens synchronously on 1st click */
+    const hasDocPip =
+      'documentPictureInPicture' in window &&
+      typeof window.documentPictureInPicture.requestWindow === 'function';
+    const warmIfNeeded = () => {
+      if (!state.active && (!hasDocPip || state.docPipDisabled)) {
+        primeVideoPip();
+      }
+    };
+    if (!hasDocPip) {
+      setTimeout(warmIfNeeded, 350);
+    }
+    [clockCard, clockBtn, modalBtn].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('pointerenter', warmIfNeeded, { passive: true });
+      el.addEventListener('pointerdown', warmIfNeeded, { passive: true });
+      el.addEventListener('touchstart', warmIfNeeded, { passive: true });
+    });
 
     clockBtn?.addEventListener('click', (e) => {
       e.stopPropagation();

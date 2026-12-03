@@ -1,5 +1,5 @@
 {
-  "version": "3.2.0",
+  "version": "3.2.1",
   "date": "2026-12-03",
-  "notes": "Schwebende Stadionuhr (Document-PiP für Comet/Chrome + Canvas-Video-PiP für Safari/iPhone, umschaltbar auf große Ziffern & Fokus-Modi) inkl. Strava-Standalone-Signal"
+  "notes": "Fix für Schwebende Stadionuhr in Safari & Comet: synchroner PiP-Start ohne User-Gesture-Verlust, Canvas-Stream-Warmup & sauberer Fallback ohne Wiederholungs-Schleife"
 }
