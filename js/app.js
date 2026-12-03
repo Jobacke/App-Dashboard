@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.1.4';
+const APP_VERSION = '3.1.5';
 const APP_BUILD_DATE = '03.12.2026';
 
 const APPS = [
@@ -683,7 +683,7 @@ function renderDock() {
        class="dock-item dock-item-freizeit"
        data-title="Freizeit-Board öffnen"
        aria-label="Zum Freizeit-Board wechseln">
-      <img src="icons/freizeit.svg" alt="Freizeit" />
+      <img src="icons/freizeit.svg?v=2" alt="Freizeit" />
       <span class="dock-badge-label">Freizeit</span>
     </a>
   `;
