@@ -3801,6 +3801,12 @@ html[data-theme="light"] .cmd-item:hover {
   }
 }
 
+@media (max-width: 520px) {
+  .brand-title-suffix {
+    display: none;
+  }
+}
+
 @media (max-width: 430px) {
   .filter-trigger-count {
     display: none;

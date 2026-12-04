@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" id="viewport-meta" />
-  <title>Board</title>
+  <title>Aufgaben-Board</title>
   <meta name="description" content="Zentrales Command-Center für Notizen, Schichttagebuch, Mopped, Gesundheit, ZNA-Navi, Analytics, Wissen und Projekt-Atlas." />
   <meta name="theme-color" content="#090b10" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Board" />
-  <link rel="manifest" href="manifest.webmanifest?v=53" />
+  <meta name="apple-mobile-web-app-title" content="Aufgaben" />
+  <link rel="manifest" href="manifest.webmanifest?v=54" />
   <link rel="icon" type="image/svg+xml" href="icons/dashboard.svg" />
   <link rel="alternate icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=58" />
+  <link rel="stylesheet" href="css/style.css?v=59" />
   <link rel="stylesheet" href="css/lage.css?v=53" />
   <script>
     try {
@@ -42,13 +42,13 @@
     <div class="top-bar-inner">
       <div class="brand">
         <div class="brand-logo-wrap">
-          <img src="icons/dashboard.svg" alt="Board Logo" class="brand-logo" />
+          <img src="icons/dashboard.svg" alt="Aufgaben-Board Logo" class="brand-logo" />
           <span class="brand-pulse"></span>
         </div>
         <div class="brand-text">
           <div class="brand-title-row">
-            <span class="brand-title">Board</span>
-            <span class="version-badge" id="app-version-badge" title="Installierte Board-Version (Tippen zum Prüfen auf Updates)">v3.2.7</span>
+            <span class="brand-title">Aufgaben<span class="brand-title-suffix">-Board</span></span>
+            <span class="version-badge" id="app-version-badge" title="Installierte Version (Tippen zum Prüfen auf Updates)">v3.2.8</span>
           </div>
           <span class="brand-subtitle">vjbackhaus.de Ecosystem</span>
         </div>
@@ -243,7 +243,7 @@
 
     <!-- App Footer with Version & Build Info -->
     <footer class="dashboard-footer">
-      <span>Board · <strong id="footer-version">Version 3.2.7</strong></span>
+      <span>Aufgaben-Board · <strong id="footer-version">Version 3.2.8</strong></span>
       <span>·</span>
       <span id="footer-date">Stand 04.12.2026</span>
       <span>·</span>
@@ -254,9 +254,9 @@
   <!-- Integrated Split-View / App Cockpit Drawer -->
   <aside class="cockpit-drawer" id="cockpit-drawer" aria-hidden="true">
     <div class="cockpit-header">
-      <button type="button" class="cockpit-back-btn" id="cockpit-back-board" title="Zurück zum Board (Esc)">
+      <button type="button" class="cockpit-back-btn" id="cockpit-back-board" title="Zurück zum Aufgaben-Board (Esc)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-        <span>Board</span>
+        <span>Aufgaben</span>
       </button>
 
       <div class="cockpit-app-info">
@@ -514,8 +514,8 @@
   <!-- Toast Notification -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/app.js?v=64"></script>
-  <script src="js/stadionuhr.js?v=64"></script>
+  <script src="js/app.js?v=65"></script>
+  <script src="js/stadionuhr.js?v=65"></script>
   <script src="js/lage.js?v=55"></script>
 </body>
 </html>

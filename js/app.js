@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.2.7';
+const APP_VERSION = '3.2.8';
 const APP_BUILD_DATE = '04.12.2026';
 
 const APPS = [
@@ -2255,7 +2255,7 @@ function initVersionDisplayAndUpdateCheck() {
         if (manual) showToast(`Neue Version ${data.version} verfügbar!`);
       } else {
         if (updateBanner) updateBanner.hidden = true;
-        if (manual) showToast(`Board Version ${APP_VERSION} ist auf dem neuesten Stand ✓`);
+        if (manual) showToast(`Aufgaben-Board Version ${APP_VERSION} ist auf dem neuesten Stand ✓`);
       }
     } catch (e) {
       if (manual) showToast(`Installierte Version: ${APP_VERSION}`);
