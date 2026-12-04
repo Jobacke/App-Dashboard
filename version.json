@@ -1,5 +1,5 @@
 {
-  "version": "3.2.6",
+  "version": "3.2.7",
   "date": "2026-12-04",
-  "notes": "Stadionuhr im großen Modus (Große Ziffern) verdeckt die Kopfzeile oben drüber nicht mehr"
+  "notes": "Freizeit-Button öffnet auf dem Mac direkt Freizeit-Board.app (freizeitboard://), Online-Badge bleibt einzeilig & iPhone-Kopfzeile sauber aufgeräumt"
 }

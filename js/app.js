@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.2.6';
+const APP_VERSION = '3.2.7';
 const APP_BUILD_DATE = '04.12.2026';
 
 const APPS = [
@@ -313,6 +313,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCockpitControls();
   initGlobalShortcuts();
   initLivePingButton();
+  initFreizeitSwitch();
   initVersionDisplayAndUpdateCheck();
 
   renderAll();
@@ -2240,7 +2241,7 @@ function initVersionDisplayAndUpdateCheck() {
   const footerBtn = document.getElementById('footer-update-check');
   const updateBanner = document.getElementById('update-banner');
 
-  if (headerBadge) headerBadge.textContent = `Version ${APP_VERSION}`;
+  if (headerBadge) headerBadge.textContent = `v${APP_VERSION}`;
   if (footerVer) footerVer.textContent = `Version ${APP_VERSION}`;
   if (footerDate) footerDate.textContent = `Stand ${APP_BUILD_DATE}`;
 
@@ -2708,4 +2709,25 @@ function initChronograph() {
   updateControls();
   renderLaps();
   syncBackgroundTimer();
+}
+
+function initFreizeitSwitch() {
+  const link = document.getElementById('freizeit-switch-pill');
+  if (!link) return;
+  const ua = navigator.userAgent || '';
+  const plat = navigator.platform || '';
+  const isTouchMac = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+  const isMacDesktop = (/Mac/i.test(plat) || /Macintosh/i.test(ua)) && !/iPhone|iPad|iPod/i.test(ua) && !isTouchMac;
+  if (!isMacDesktop) return;
+
+  link.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const a = document.createElement('a');
+    a.href = 'freizeitboard://open';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 200);
+  });
 }
