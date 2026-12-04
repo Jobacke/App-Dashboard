@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.2.8';
+const APP_VERSION = '3.2.9';
 const APP_BUILD_DATE = '04.12.2026';
 
 const APPS = [
