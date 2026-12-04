@@ -1,5 +1,5 @@
 {
-  "version": "3.2.5",
+  "version": "3.2.6",
   "date": "2026-12-04",
-  "notes": "Footer-Link & Dock-Kachel zum Freizeit-Board entfernt – Wechsel läuft sauber und aufgeräumt allein über den Button oben neben der Uhr"
+  "notes": "Stadionuhr im großen Modus (Große Ziffern) verdeckt die Kopfzeile oben drüber nicht mehr"
 }
