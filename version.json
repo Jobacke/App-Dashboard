@@ -1,5 +1,5 @@
 {
-  "version": "3.2.4",
-  "date": "2026-12-03",
-  "notes": "Stadionuhr im Braun / Dieter Rams Studio-Design (warmes Papierweiß, rote Uhrzeit, grüne Sekunden, laufende Stoppuhr in hellem Alu-Silber) für Comet-PiP & iOS-Canvas-PiP"
+  "version": "3.2.5",
+  "date": "2026-12-04",
+  "notes": "Footer-Link & Dock-Kachel zum Freizeit-Board entfernt – Wechsel läuft sauber und aufgeräumt allein über den Button oben neben der Uhr"
 }

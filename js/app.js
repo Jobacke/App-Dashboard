@@ -2,8 +2,8 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.2.4';
-const APP_BUILD_DATE = '03.12.2026';
+const APP_VERSION = '3.2.5';
+const APP_BUILD_DATE = '04.12.2026';
 
 const APPS = [
   {
@@ -658,7 +658,7 @@ function renderDock() {
   if (!dock) return;
 
   const ordered = getOrderedApps();
-  dock.closest('.floating-dock')?.style.setProperty('--n', String(ordered.length + 1));
+  dock.closest('.floating-dock')?.style.setProperty('--n', String(ordered.length));
 
   dock.innerHTML = ordered.map((app) => {
     const isVisible = state.visibleApps.includes(app.id);
@@ -677,16 +677,7 @@ function renderDock() {
         <span class="dock-dot"></span>
       </div>
     `;
-  }).join('') + `
-    <span class="dock-divider" aria-hidden="true"></span>
-    <a href="https://freizeit.vjbackhaus.de/"
-       class="dock-item dock-item-freizeit"
-       data-title="Freizeit-Board öffnen"
-       aria-label="Zum Freizeit-Board wechseln">
-      <img src="icons/freizeit.png?v=3" alt="Freizeit" />
-      <span class="dock-badge-label">Freizeit</span>
-    </a>
-  `;
+  }).join('');
 
   dock.querySelectorAll('[data-dock-app]').forEach((item) => {
     const appId = item.dataset.dockApp;
