@@ -4110,7 +4110,6 @@ html[data-theme="light"] .clock-pip-btn.is-active {
   z-index: 99999;
   display: flex;
   flex-direction: column;
-  padding-top: env(safe-area-inset-top, 0px);
   background: #070d0b;
   opacity: 0;
   transition: opacity 0.16s ease;
