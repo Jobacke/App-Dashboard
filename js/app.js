@@ -2,7 +2,7 @@
    Board · App-Dashboard — Application Logic & Interactive Features
    ========================================================================== */
 
-const APP_VERSION = '3.2.9';
+const APP_VERSION = '3.3.0';
 const APP_BUILD_DATE = '04.12.2026';
 
 const APPS = [
@@ -1438,7 +1438,11 @@ function initThemeToggle() {
     const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     localStorage.setItem('dashboard_theme', next);
-    document.getElementById('meta-theme-color')?.setAttribute('content', next === 'light' ? '#f2f5fa' : '#080a0f');
+    const bg = next === 'light' ? '#f2f5fa' : '#080a0f';
+    document.getElementById('meta-theme-color')?.setAttribute('content', bg);
+    if (window.self !== window.top) {
+      try { window.parent.postMessage({ type: 'board-switch-theme', bg }, '*'); } catch (_) {}
+    }
   });
 }
 
@@ -2717,7 +2721,82 @@ function initFreizeitSwitch() {
   const ua = navigator.userAgent || '';
   const plat = navigator.platform || '';
   const isTouchMac = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
-  const isMacDesktop = (/Mac/i.test(plat) || /Macintosh/i.test(ua)) && !/iPhone|iPad|iPod/i.test(ua) && !isTouchMac;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || isTouchMac;
+  const isMacDesktop = (/Mac/i.test(plat) || /Macintosh/i.test(ua)) && !isIOS;
+  const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const isEmbedded = window.self !== window.top;
+
+  const getOwnThemeBg = () => (document.documentElement.dataset.theme === 'light' ? '#f2f5fa' : '#080a0f');
+
+  /* Eingebettet im anderen Board (iOS-Vollbildwechsel): beim Klick sauber zurückschalten */
+  if (isEmbedded) {
+    try {
+      window.parent.postMessage({ type: 'board-switch-theme', bg: getOwnThemeBg() }, '*');
+    } catch (_) {}
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      try {
+        window.parent.postMessage({ type: 'board-switch-close' }, '*');
+      } catch (_) {}
+    });
+    return;
+  }
+
+  /* iPhone/iPad Home-Screen-PWA: Freizeit-Board im echten Vollbild-Overlay öffnen (kein iOS-Safari-X) */
+  if (isIOS && isStandalone) {
+    let overlay = null;
+
+    const closeOverlay = () => {
+      if (!overlay) return;
+      const toRemove = overlay;
+      overlay = null;
+      toRemove.classList.remove('visible');
+      document.body.style.overflow = '';
+      document.getElementById('meta-theme-color')?.setAttribute('content', getOwnThemeBg());
+      setTimeout(() => toRemove.remove(), 180);
+    };
+
+    window.addEventListener('message', (event) => {
+      if (event.origin !== 'https://freizeit.vjbackhaus.de') return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'board-switch-close') {
+        closeOverlay();
+      } else if (data.type === 'board-switch-theme' && typeof data.bg === 'string' && overlay) {
+        overlay.style.background = data.bg;
+        document.getElementById('meta-theme-color')?.setAttribute('content', data.bg);
+      }
+    });
+
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (overlay) return;
+
+      const targetBg = '#070d0b';
+      overlay = document.createElement('div');
+      overlay.id = 'board-switch-overlay';
+      overlay.className = 'board-switch-overlay';
+      overlay.style.background = targetBg;
+
+      const iframe = document.createElement('iframe');
+      iframe.className = 'board-switch-iframe';
+      iframe.src = 'https://freizeit.vjbackhaus.de/?embedded=1';
+      iframe.title = 'Freizeit-Board';
+      iframe.setAttribute('allow', 'geolocation; clipboard-write; fullscreen');
+      iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      overlay.appendChild(iframe);
+
+      document.body.appendChild(overlay);
+      document.body.style.overflow = 'hidden';
+      document.getElementById('meta-theme-color')?.setAttribute('content', targetBg);
+      requestAnimationFrame(() => overlay?.classList.add('visible'));
+    });
+    return;
+  }
+
+  /* macOS Desktop: natives Freizeit-Board.app über URL-Schema starten */
   if (!isMacDesktop) return;
 
   link.addEventListener('click', (e) => {

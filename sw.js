@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aufgaben-dashboard-v3.2.9';
+const CACHE_NAME = 'aufgaben-dashboard-v3.3.0';
 const ASSETS = [
   './',
   './index.html',

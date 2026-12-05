@@ -1,5 +1,5 @@
 {
-  "version": "3.2.9",
-  "date": "2026-12-04",
-  "notes": "Repo & Custom Domain auf Aufgaben-Dashboard (aufgaben.vjbackhaus.de) umgestellt"
+  "version": "3.3.0",
+  "date": "2026-12-05",
+  "notes": "iOS-PWA Vollbild-Wechsel zum Freizeit-Board ohne Safari-Overlay (X)"
 }
